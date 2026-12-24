@@ -1,0 +1,48 @@
+# What the template export copies. One rule per line, paths relative to the repo root.
+#   + glob        copy these files        - glob        but not these (exclusions win)
+#   > from to     copy one file under another name in the template
+# * matches within a folder, ** across folders. Never copied, whatever is listed: __pycache__, node_modules,
+# .superpowers, *.pdf, *.db, *.lock, *.pyc.
+
+# the tracker, the board and their tests
++ job-search/app/**
+- job-search/app/tools/**
+- job-search/app/design/*.html
+- job-search/app/tests/test_skills_scrub.py
+- job-search/app/tests/test_export.py
+
+# the practice recorder's code (sessions and models are data and stay out)
++ job-search/interview-practice/practice.py
++ job-search/interview-practice/practice.html
++ job-search/interview-practice/prompter.js
++ job-search/interview-practice/remote_access.py
++ job-search/interview-practice/analyze.py
++ job-search/interview-practice/voice.py
++ job-search/interview-practice/README.md
++ job-search/interview-practice/test_practice.py
+
+# the resume PDF builder (the content comes from each person's master resume)
++ job-search/resume/tools/make-resume-pdf.ts
++ job-search/resume/tools/package.json
++ job-search/resume/tools/package-lock.json
+
++ job-search/scripts/*.py
+
+# the skills
++ .claude/skills/**
+
+# helper scripts
++ scripts/md-to-pdf.ps1
++ scripts/md_to_pdf.py
++ scripts/open-board.cmd
++ scripts/open-board.ps1
++ scripts/open-in-chrome.ps1
++ scripts/start-board.ps1
++ scripts/study_pdf.py
++ scripts/export_template.py
++ scripts/template-manifest.txt
+
+# the template's own front page and ignore file
+> docs/template-readme.md README.md
+> docs/template-readme.md job-search/README.md
+> docs/template-gitignore .gitignore

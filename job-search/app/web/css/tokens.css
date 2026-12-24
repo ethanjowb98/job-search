@@ -1,0 +1,35 @@
+/* Design tokens shared by the board and the quiz page: colours (each role has a solid for text and a soft for
+   backgrounds, every pair >= 4.5:1 in both themes), a 4px space scale, three radii, five type sizes, two shadows.
+   Components use these and nothing else. The old short names at the bottom keep older rules working. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f6f7f9, #0f1217);
+  --surface: light-dark(#ffffff, #181c23);
+  --sunken: light-dark(#eef0f3, #12151b);
+  --raised: light-dark(#ffffff, #1f242c);
+  --line: light-dark(#dde1e7, #2a303a);
+  --line-strong: light-dark(#c3c9d3, #3a424f);
+  --text: light-dark(#171c28, #e8eaed);
+  --muted: light-dark(#566074, #9aa4b5);
+  --accent: light-dark(#2457d6, #7ba6ff);
+  --accent-soft: light-dark(#e3ebfd, #1d2b4a);
+  --on-accent: light-dark(#ffffff, #071427);
+  --danger: light-dark(#b42f26, #ff8a80);
+  --danger-soft: light-dark(#fbe6e4, #3c1f1d);
+  --warn: light-dark(#8f5200, #f2bb55);
+  --warn-soft: light-dark(#fcefd0, #392c12);
+  --ok: light-dark(#19704a, #62d69c);
+  --ok-soft: light-dark(#dff3e8, #12301f);
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s7: 32px;
+  --r-sm: 6px; --r-md: 10px; --r-pill: 999px;
+  --t-xs: 12px; --t-sm: 13px; --t-md: 14px; --t-lg: 16px; --t-xl: 20px;
+  --e1: 0 1px 2px light-dark(rgba(16,24,40,.07), rgba(0,0,0,.45));
+  --e2: 0 8px 28px light-dark(rgba(16,24,40,.16), rgba(0,0,0,.6));
+  --font: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+  /* older names */
+  --panel: var(--surface); --lane: var(--sunken); --shadow: var(--e1);
+  --flash: light-dark(#fff3b8, #3a3410);
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }

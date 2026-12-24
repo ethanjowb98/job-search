@@ -1,0 +1,833 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interview Practice</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --bg:#111418; --panel:#1a1f26; --line:#2c343f; --text:#e8ecf1; --dim:#9aa6b4; --accent:#4c9aff;
+          --good:#3fbf7f; --warn:#e5a83b; --bad:#ef6461; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.5 system-ui, "Segoe UI", sans-serif; }
+  [hidden] { display:none !important; }
+  main { max-width:1000px; margin:0 auto; padding:16px; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  .dim { color:var(--dim); }
+  .grid { display:grid; grid-template-columns:3fr 2fr; gap:16px; margin-top:12px; }
+  @media (max-width:760px) { .grid { grid-template-columns:1fr; } }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px; }
+  label { display:block; font-size:13px; color:var(--dim); margin:10px 0 4px; }
+  label.check { display:flex; gap:8px; align-items:center; color:var(--text); font-size:15px; }
+  select { width:100%; padding:8px; background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:6px; }
+  button { padding:9px 16px; border-radius:6px; border:1px solid var(--line); background:var(--panel); color:var(--text); font:inherit; cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#06121f; font-weight:600; }
+  button:disabled { opacity:.45; cursor:default; }
+  button.danger { color:var(--bad); }
+  .actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+  .video { position:relative; background:#000; border-radius:10px; overflow:hidden; aspect-ratio:16/9; }
+  .video video { width:100%; height:100%; object-fit:contain; transform:scaleX(-1); }
+  .guide { position:absolute; inset:0; pointer-events:none; }
+  .meter { height:10px; background:var(--bg); border-radius:5px; overflow:hidden; margin-top:6px; }
+  .meter div { height:100%; width:0; background:var(--good); }
+  .msg { margin-top:10px; font-size:14px; color:var(--warn); }
+  .msg.bad { color:var(--bad); }
+  .voiceRow { display:flex; gap:8px; }
+  .voiceRow button { white-space:nowrap; }
+  .small { font-size:13px; margin-top:4px; }
+  .small.bad { color:var(--bad); }
+  /* Session screen: question at the very top so the eyes stay near the camera. */
+  #live { text-align:center; padding-top:4px; }
+  #qtext { font-size:28px; line-height:1.35; max-width:760px; margin:6px auto; min-height:76px; }
+  #timer { font-size:34px; font-variant-numeric:tabular-nums; color:var(--good); }
+  #timer.over { color:var(--warn); } #timer.far { color:var(--bad); }
+  #liveVideo { width:360px; max-width:100%; margin:14px auto; }
+  .row { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:10px; }
+  .rec { color:var(--bad); font-weight:600; }
+  #calib { text-align:center; padding-top:8px; }
+  .dot { width:26px; height:26px; border-radius:50%; background:var(--accent); margin:0 auto 14px; }
+  #count { font-size:56px; }
+  #countIn { position:absolute; left:50%; top:58%; transform:translate(-50%,-50%); font-size:clamp(64px, 18vh, 160px); font-weight:700;
+             color:#fff; text-shadow:0 0 6px #000, 0 2px 12px #000; pointer-events:none; font-variant-numeric:tabular-nums; }
+  #done video { width:100%; border-radius:10px; background:#000; margin-top:12px; }
+  code { background:var(--bg); padding:2px 6px; border-radius:4px; word-break:break-all; }
+  kbd { border:1px solid var(--line); border-radius:4px; padding:0 5px; font-size:13px; }
+  /* A video (a posting's ask or a Recorder script): the camera fills the page and the script sits over it,
+     just under the lens. The overlay is page elements only, so it is never in the recording. */
+  #stage { position:relative; width:min(100%, calc((100vh - 250px) * var(--ar, 1.7778))); min-width:min(100%, 320px); margin:8px auto 0; }
+  #live.video-mode #liveVideo { width:100%; margin:0; aspect-ratio:var(--ar, 16/9); }
+  #prompter { position:absolute; top:0; left:50%; transform:translateX(-50%); width:56%; height:28%; min-height:110px; }
+  #pBox { position:absolute; inset:0; overflow-y:auto; container-type:size; scrollbar-width:none; background:rgba(0,0,0,var(--pbg,0)); border-radius:0 0 12px 12px; scroll-behavior:auto; }
+  #pText { position:relative; padding:35cqh 12px 65cqh; font-size:var(--psize,22px); line-height:1.5; text-align:center; white-space:pre-wrap; color:#fff;
+           text-shadow:0 0 3px #000, 0 1px 3px #000, 0 0 8px #000; }
+  #pText.mirror { transform:scaleX(-1); }
+  #pText span.said { color:rgba(255,255,255,.55); }
+  #pText span.now { background:#2b579a; border-radius:4px; }
+  #prompter::after { content:""; position:absolute; left:0; top:calc(35% + var(--psize,22px) * 1.45); width:28px; border-top:2px solid var(--accent); }
+  .badge { position:absolute; top:10px; padding:2px 10px; border-radius:6px; background:rgba(0,0,0,.66); }
+  #stage .badge.rec { left:10px; }
+  #stage #timer { position:absolute; top:10px; right:10px; font-size:20px; padding:2px 10px; border-radius:6px; background:rgba(0,0,0,.66); }
+  #live.video-mode #qtext { display:none; }
+  #stage .row { position:absolute; left:0; right:0; bottom:10px; margin:0; }
+  #stage .row button { background:rgba(26,31,38,.85); }
+  #stage .row button.primary { background:var(--accent); }
+  .pctl { display:flex; gap:14px; justify-content:center; align-items:center; flex-wrap:wrap; margin-top:10px; font-size:13px; color:var(--dim); }
+  .pctl label { display:flex; align-items:center; gap:6px; margin:0; font-size:13px; }
+  .pctl input[type=range] { width:100px; }
+  .pStatus { font-size:13px; color:var(--dim); text-align:center; margin-top:6px; }
+  @media (max-width:760px) { #prompter { width:92%; height:33%; } }
+  /* Phone: the question and the buttons must fit on screen together. */
+  @media (max-width:760px) {
+    main { padding:12px; }
+    #qtext { font-size:21px; min-height:0; }
+    #timer { font-size:28px; }
+    #liveVideo { width:240px; margin:10px auto; }
+  }
+  @media (pointer:coarse) { .keys { display:none; } button, select { min-height:44px; } }
+</style>
+</head>
+<body>
+<main>
+  <section id="setup">
+    <h1>Interview practice</h1>
+    <div class="dim" id="sessionInfo">Loading…</div>
+    <div class="grid">
+      <div>
+        <div class="video">
+          <video id="preview" autoplay muted playsinline></video>
+          <svg class="guide" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+            <ellipse cx="80" cy="34" rx="15" ry="20" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width=".6" stroke-dasharray="2 2"/>
+            <path d="M42 90 Q45 62 80 60 Q115 62 118 90" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width=".6" stroke-dasharray="2 2"/>
+          </svg>
+        </div>
+        <div class="dim">Fit your head and shoulders to the outline. Light your face from the front. The preview is mirrored; the recording is not.</div>
+      </div>
+      <div class="panel">
+        <label for="camera">Camera</label><select id="camera"></select>
+        <label for="mic">Microphone</label><select id="mic"></select>
+        <div class="meter"><div id="level"></div></div>
+        <div style="margin-top:10px"><button id="rescan">Rescan devices</button></div>
+        <div id="voiceBlock"><label class="check"><input type="checkbox" id="readAloud" checked> Read questions aloud (use headphones)</label>
+        <label for="voice">Interviewer voice (British)</label>
+        <div class="voiceRow"><select id="voice"></select><button type="button" id="hear">▶ Hear it</button></div>
+        <div class="dim small" id="voiceStatus" role="status"></div></div>
+        <label class="check"><input type="checkbox" id="selfView" checked> Show my video while answering</label>
+        <label class="check"><input type="checkbox" id="showText" checked> Show question text</label>
+        <div id="followBlock" hidden><label class="check"><input type="checkbox" class="pFollow"> Follow my voice (the script moves as you speak)</label>
+        <div class="dim small followNote"></div></div>
+        <div class="msg" id="setupMsg"></div>
+        <div class="actions" id="setupActions" hidden>
+          <button type="button" class="retry primary">↻ Retry these questions</button>
+          <button type="button" class="delete danger">Delete recording</button>
+        </div>
+        <div style="margin-top:14px"><button class="primary" id="start" disabled>Start practice</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="calib" hidden>
+    <div class="dot"></div>
+    <h1>Look straight into your camera lens</h1>
+    <p class="dim">Sit as you want to sit in the interview. This is the baseline for eye contact and posture.</p>
+    <div id="count">3</div>
+  </section>
+
+  <section id="live" hidden>
+    <div class="dim"><span class="rec" id="recLabel">● REC</span> &nbsp; <span id="progress"></span></div>
+    <div id="qtext"></div>
+    <div id="phase" class="dim"></div>
+    <div id="timer">0:00</div>
+    <div id="stage">
+      <div class="video" id="liveVideo"><video id="self" autoplay muted playsinline></video></div>
+      <div id="countIn" hidden aria-live="assertive"></div>
+      <div id="prompter" hidden><div id="pBox" tabindex="0" aria-label="Teleprompter"><div id="pText"></div></div></div>
+    </div>
+    <div class="row">
+      <button class="primary" id="next">Done answering</button>
+      <button id="repeat">Repeat question</button>
+      <button id="restart" hidden title="Throw this take away and record again from the top">↻ Retry</button>
+      <button id="toggleView">Hide my video</button>
+      <button id="toggleText">Hide text</button>
+      <button id="end">End session</button>
+    </div>
+    <div class="pctl" id="pControls" hidden>
+      <button type="button" id="pPlay">Pause</button><button type="button" id="pBack">⟲ Top</button>
+      <label>Speed <input type="range" id="pSpeed" min="40" max="200" value="100" step="5"></label>
+      <label>Text size <input type="range" id="pSize" min="16" max="56" value="22"></label>
+      <label>Text background <input type="range" id="pShade" min="0" max="90" value="0" step="5"></label>
+      <label class="check"><input type="checkbox" id="pMirror"> Mirror text</label>
+      <label class="check" id="followLive"><input type="checkbox" class="pFollow"> Follow my voice</label>
+    </div>
+    <div class="pStatus" role="status"></div>
+    <div class="dim keys" style="margin-top:8px"><kbd>Space</kbd> next · <kbd>R</kbd> repeat · <kbd>V</kbd> video · <kbd>T</kbd> text<span id="pKeys"> · <kbd>P</kbd> pause script · <kbd>↑</kbd><kbd>↓</kbd> speed</span></div>
+    <div class="msg" id="voiceMsg"></div>
+    <div class="msg bad" id="liveMsg"></div>
+  </section>
+
+  <section id="done" hidden>
+    <h1 id="doneTitle">Saving your recording…</h1>
+    <p id="doneText" class="dim">Keep this tab open until it finishes.</p>
+    <video id="playback" controls hidden></video>
+    <div class="msg" id="doneMsg" role="status"></div>
+    <div class="actions" id="doneActions" hidden>
+      <button type="button" class="retry">↻ Retry these questions</button>
+      <button type="button" class="delete danger">Delete recording</button>
+    </div>
+  </section>
+</main>
+
+<script src="prompter.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const show = id => ["setup", "calib", "live", "done"].forEach(s => $(s).hidden = s !== id);
+const store = {
+  get(k) { try { return localStorage.getItem("practice." + k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem("practice." + k, v); } catch {} },
+};
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// Addresses are relative: the page is served at / by practice.py and at /practice/<session>/ by the job board.
+const HEADERS = { "X-Practice": "1", "X-Board": "1" };
+
+let session = null, stream = null, recorder = null, steps = [], step = -1;
+let t0 = 0, events = [], answering = false, answerT0 = 0, tick = null, speakToken = 0, ending = false;
+let chunks = [], seq = 0, uploading = null, fatal = null, wakeLock = null, endedEarly = false;
+let audioCtx = null, meterRaf = 0, loudAt = 0, openToken = 0;
+const clips = new Map();  // speech URL -> promise of a playable object URL
+let player = null, playDone = null, playToken = 0, prepToken = 0;
+const touch = matchMedia("(pointer: coarse)").matches;
+// One audio element for the whole page: a phone browser only lets an element play on its own after a tap
+// has started it.
+const speaker = new Audio();
+const SILENCE = "data:audio/wav;base64,UklGRnQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YVAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==";
+function unlockAudio() {  // call straight from a tap, before anything is awaited
+  speaker.onended = speaker.onerror = null;
+  speaker.src = SILENCE;
+  speaker.play().catch(() => {});
+}
+
+const now = () => (performance.now() - t0) / 1000;
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
+/* ---------- devices ---------- */
+function setupMessage(text, bad) { $("setupMsg").textContent = text || ""; $("setupMsg").classList.toggle("bad", !!bad); }
+
+function fillSelect(el, devices, key, fallback) {
+  const wanted = el.value || store.get(key);
+  el.replaceChildren(...devices.map((d, i) => new Option(d.label || `${fallback} ${i + 1}`, d.deviceId)));
+  // Match by id first, then by the saved label (ids can change between sessions).
+  const label = store.get(key + "Label");
+  const hit = devices.find(d => d.deviceId === wanted) || devices.find(d => d.label === label);
+  if (hit) el.value = hit.deviceId;
+}
+
+async function listDevices() {
+  const all = await navigator.mediaDevices.enumerateDevices();
+  fillSelect($("camera"), all.filter(d => d.kind === "videoinput"), "camera", "Camera");
+  fillSelect($("mic"), all.filter(d => d.kind === "audioinput"), "mic", "Microphone");
+}
+
+function stopStream() { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; }
+
+async function openStream() {
+  const token = ++openToken;
+  stopStream();
+  $("start").disabled = true;
+  const cam = $("camera").value, mic = $("mic").value;
+  if (!cam) return setupMessage("No camera found. Plug it in, then press Rescan devices.", true);
+  if (!mic) return setupMessage("No microphone found.", true);
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({
+      video: { deviceId: { exact: cam }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } },
+      audio: { deviceId: { exact: mic }, echoCancellation: true },
+    });
+    if (token !== openToken) return s.getTracks().forEach(t => t.stop());  // a newer choice won
+    stream = s;
+  } catch (e) {
+    return setupMessage(`Could not open that camera or mic (${e.name}). Close other apps using it, or pick another.`, true);
+  }
+  $("preview").srcObject = stream;
+  for (const [key, el] of [["camera", $("camera")], ["mic", $("mic")]]) {
+    store.set(key, el.value); store.set(key + "Label", el.selectedOptions[0]?.label || "");
+  }
+  stream.getTracks().forEach(t => t.addEventListener("ended", () => trackLost(t)));
+  startMeter();
+  setupMessage("");
+  $("start").disabled = !session || session.state !== "ready";
+  if (session && session.state !== "ready")
+    setupMessage("This session already has a recording. Retry records the same questions again and keeps it.", true);
+}
+
+function trackLost(track) {
+  if (recorder && recorder.state === "recording") {
+    const lost = `Your ${track.kind === "video" ? "camera" : "microphone"} disconnected.`;
+    $("liveMsg").textContent = $("doneMsg").textContent = `${lost} Saving what was recorded.`;
+    finishSession();
+  }
+}
+
+async function rescan() {
+  setupMessage("Looking for cameras and microphones…");
+  // Permission first: Chrome hides device names until it is granted. Ask separately so a missing camera
+  // still lets the mic be listed.
+  for (const want of [{ video: true, audio: true }, { audio: true }, { video: true }]) {
+    try { (await navigator.mediaDevices.getUserMedia(want)).getTracks().forEach(t => t.stop()); break; }
+    catch (e) {
+      if (e.name === "NotAllowedError")
+        return setupMessage("Camera and mic access is blocked. Click the icon next to the address bar, allow both, then rescan.", true);
+    }
+  }
+  await listDevices();
+  await openStream();
+}
+
+function startMeter() {
+  cancelAnimationFrame(meterRaf);
+  if (audioCtx) audioCtx.close();
+  audioCtx = new AudioContext();
+  const analyser = audioCtx.createAnalyser();
+  analyser.fftSize = 1024;
+  audioCtx.createMediaStreamSource(stream).connect(analyser);
+  const buf = new Float32Array(analyser.fftSize);
+  loudAt = performance.now();
+  const draw = () => {
+    if ($("setup").hidden) return;
+    audioCtx.resume();
+    analyser.getFloatTimeDomainData(buf);
+    const rms = Math.sqrt(buf.reduce((a, v) => a + v * v, 0) / buf.length);
+    $("level").style.width = Math.min(100, rms * 500) + "%";
+    if (rms > 0.015) { loudAt = performance.now(); if ($("setupMsg").dataset.silent) { setupMessage(""); delete $("setupMsg").dataset.silent; } }
+    else if (performance.now() - loudAt > 5000 && !$("setupMsg").textContent) {
+      setupMessage("The mic is silent. Say something; if the bar stays still, pick another microphone.");
+      $("setupMsg").dataset.silent = "1";
+    }
+    meterRaf = requestAnimationFrame(draw);
+  };
+  draw();
+}
+
+/* ---------- interviewer voice: Kokoro, generated on this laptop by the server ---------- */
+const speechUrl = s => `api/speech?voice=${encodeURIComponent($("voice").value)}&` + (s ? `q=${encodeURIComponent(s.q)}&part=${s.part}` : "sample=1");
+
+function clip(url) {
+  if (!clips.has(url)) {
+    const loading = fetch(url).then(async r => {
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.statusText);
+      return URL.createObjectURL(await r.blob());
+    });
+    loading.catch(() => clips.delete(url));  // ask again next time
+    clips.set(url, loading);
+  }
+  return clips.get(url);
+}
+
+function voiceStatus(text, bad) { $("voiceStatus").textContent = text; $("voiceStatus").classList.toggle("bad", !!bad); }
+
+async function listVoices() {
+  try {
+    const list = await (await fetch("api/voices")).json();
+    $("voice").replaceChildren(...list.voices.map(v => new Option(v.label, v.id)));
+    const saved = store.get("voice");
+    $("voice").value = list.voices.some(v => v.id === saved) ? saved : list.default;
+  } catch { return voiceStatus("Can't load the voices. Is the job board still running?", true); }
+  prepareVoice();
+}
+
+// Generates every question ahead of time, so the interviewer speaks without a delay.
+async function prepareVoice() {
+  const token = ++prepToken;
+  if (!$("readAloud").checked || !$("voice").value) return voiceStatus("");
+  for (let i = 0; i < steps.length; i++) {
+    voiceStatus(`Preparing the interviewer's voice… ${i} of ${steps.length}`);
+    try { await clip(speechUrl(steps[i])); }
+    catch (e) { if (token === prepToken) voiceStatus(`Voice unavailable: ${e.message}. Questions will show as text.`, true); return; }
+    if (token !== prepToken) return;  // another voice was picked
+  }
+  voiceStatus("Interviewer voice ready");
+}
+
+function stopSpeech() {
+  playToken++;
+  if (player) player.pause();
+  if (playDone) playDone();
+  player = playDone = null;
+}
+
+// Resolves when the clip has finished, was stopped, or could not be played.
+async function play(url) {
+  stopSpeech();
+  const token = playToken;
+  try {
+    const src = await clip(url);
+    if (token !== playToken) return;
+    player = speaker;
+    await new Promise((resolve, reject) => {
+      playDone = resolve;
+      player.onended = resolve;
+      player.onerror = () => reject(new Error("the audio could not be played"));
+      player.src = src;
+      player.play().catch(reject);
+    });
+  } catch (e) {
+    if (token !== playToken) return;
+    $("voiceMsg").textContent = `Interviewer voice unavailable (${e.message}). Read the question on screen.`;
+    $("showText").checked = true;
+    applyView();
+  }
+}
+
+async function speak(current) {
+  if (!$("readAloud").checked) return;
+  $("voiceMsg").textContent = "";
+  await play(speechUrl(current));
+}
+
+async function hearVoice() {
+  stopSpeech();
+  unlockAudio();
+  $("hear").disabled = true;
+  const url = speechUrl();
+  try { await clip(url); await play(url); }
+  catch (e) { voiceStatus(`Voice unavailable: ${e.message}`, true); }
+  $("hear").disabled = false;
+}
+
+/* ---------- upload ---------- */
+async function post(path, body, type) {
+  const headers = type ? { ...HEADERS, "Content-Type": type } : HEADERS;
+  const r = await fetch(path, { method: "POST", headers, body });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const err = new Error(data.error || r.statusText);
+    err.permanent = r.status < 500;
+    throw err;
+  }
+  return data;
+}
+
+function pump() {
+  if (uploading) return uploading;
+  uploading = (async () => {
+    let wait = 500;
+    while (chunks.length && !fatal) {
+      try {
+        await post(`api/chunk?seq=${seq}`, chunks[0], "application/octet-stream");
+        chunks.shift(); seq++; wait = 500;
+        $("liveMsg").textContent = "";
+      } catch (e) {
+        if (e.permanent) { fatal = e.message; $("liveMsg").textContent = "Recording is not being saved: " + e.message; break; }
+        $("liveMsg").textContent = "Can't reach the local server. Retrying; keep this tab open.";
+        await sleep(wait); wait = Math.min(wait * 2, 5000);
+      }
+    }
+    uploading = null;
+  })();
+  return uploading;
+}
+
+const eventsPayload = () => JSON.stringify({
+  version: 1, recorded_at: new Date().toISOString(),
+  settings: { camera: $("camera").selectedOptions[0]?.label, mic: $("mic").selectedOptions[0]?.label,
+              read_aloud: $("readAloud").checked, voice: $("voice").value,
+              ...(videoMode && { follow_voice: Prompter.following, speed: +$("pSpeed").value }) },
+  events,
+});
+
+function log(type, extra) {
+  events.push({ type, t: Math.round(now() * 1000) / 1000, ...extra });
+  post("api/events", eventsPayload(), "application/json").catch(() => {});  // re-sent at the end
+}
+
+/* ---------- session ---------- */
+function buildSteps(questions) {
+  const out = [];
+  questions.forEach((q, i) => {
+    const base = { q: q.id ?? i + 1, n: i + 1, total: questions.length, type: q.type || "" };
+    out.push({ ...base, part: 0, text: q.text, target: q.target_seconds || 90, script: q.script || "" });
+    (q.follow_ups || []).forEach((text, j) => out.push({ ...base, part: j + 1, text, target: 60 }));
+  });
+  return out;
+}
+
+async function record() {
+  // Some iPhones record MP4 only; ffmpeg reads the file by its contents, whatever its name.
+  const mimeType = ["video/webm;codecs=vp8,opus", "video/webm", "video/mp4"].find(m => MediaRecorder.isTypeSupported(m));
+  recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 2_500_000, audioBitsPerSecond: 128_000 });
+  recorder.ondataavailable = e => { if (e.data.size && !restarting) { chunks.push(e.data); pump(); } };
+  recorder.onerror = () => { $("liveMsg").textContent = "The recorder failed. Saving what was captured."; finishSession(); };
+  const started = new Promise(r => recorder.onstart = () => { t0 = performance.now(); r(); });
+  recorder.start(3000);
+  await started;
+  try { wakeLock = await navigator.wakeLock.request("screen"); } catch {}
+}
+
+// Video mode: 3-2-1 over the camera, with the script's first lines already showing. Nothing is recorded
+// until it reaches zero, so a take starts on your first word.
+let counting = false;
+async function countIn() {
+  show("live");
+  Prompter.preview(steps[0]?.script);
+  counting = true;
+  $("timer").textContent = "0:00"; $("timer").className = "";
+  $("recLabel").style.visibility = "hidden";
+  $("countIn").hidden = false;
+  for (const n of [3, 2, 1]) { $("countIn").textContent = n; await sleep(1000); }
+  $("countIn").hidden = true;
+  $("recLabel").style.visibility = "";
+  counting = false;
+}
+
+async function startSession() {
+  if (!stream) return;
+  $("start").disabled = true;
+  stopSpeech();
+  unlockAudio();
+  cancelAnimationFrame(meterRaf);
+  $("self").srcObject = stream;
+  applyView();
+
+  if (videoMode) {
+    await countIn();
+    if (ending) return;
+    await record();
+  } else {
+    await record();  // the calibration seconds are recorded: the review measures eye contact against them
+    show("calib");
+    $("count").textContent = "Get ready";
+    await sleep(1500);
+    log("calibration_start");
+    for (const n of [3, 2, 1]) { $("count").textContent = n; await sleep(1000); }
+    log("calibration_end");
+    if (ending) return;
+    show("live");
+  }
+  step = -1;
+  nextStep();
+}
+
+async function ask(current) {
+  if (videoMode) return beginAnswer();  // no interviewer: the script starts as soon as you do
+  const token = ++speakToken;
+  $("phase").textContent = `Interviewer speaking… ${touch ? "tap Start answering" : "press Space"} to start answering now`;
+  $("next").textContent = "Start answering";
+  await speak(current);
+  if (token === speakToken && !ending) beginAnswer();
+}
+
+function beginAnswer() {
+  if (answering) return;
+  speakToken++;
+  stopSpeech();
+  answering = true;
+  const current = steps[step];
+  answerT0 = performance.now();
+  log("answer_start", { q: current.q, part: current.part });
+  $("phase").textContent = `Your answer · target ${mmss(current.target)}`;
+  $("next").textContent = step === steps.length - 1 ? "Finish" : "Done answering";
+  if (videoMode) Prompter.start(current.script, current.target, stream);
+}
+
+function endAnswer() {
+  if (!answering) return;
+  answering = false;
+  if (videoMode) Prompter.stop();
+  log("answer_end", { q: steps[step].q, part: steps[step].part });
+}
+
+/* ---------- video mode: the script over the camera (prompter.js) ---------- */
+let videoMode = false, followKind = "none";
+function setPrompterLook() {
+  const root = document.documentElement.style;
+  root.setProperty("--psize", $("pSize").value + "px");
+  root.setProperty("--pbg", $("pShade").value / 100);
+  $("pText").classList.toggle("mirror", $("pMirror").checked);
+  for (const id of ["pSize", "pShade", "pSpeed"]) store.set(id, $(id).value);
+}
+const FOLLOW_NOTE = {
+  local: "Runs on this computer; no audio leaves it.",
+  install: "Ticking this downloads Chrome's speech model once, so it runs on this computer.",
+  cloud: "This browser would send microphone audio to Google to do this. Off until you tick it; timed scrolling works without it.",
+};
+function setFollow(on) {
+  document.querySelectorAll(".pFollow").forEach(box => box.checked = on);
+  Prompter.follow(on);
+}
+async function chooseFollow(on) {
+  if (on && followKind === "install") {
+    $("setupMsg").textContent = "Downloading the speech model…";
+    const ok = await Prompter.install();
+    followKind = await Prompter.engine();
+    setupMessage(ok ? "" : "The speech model couldn't be downloaded; the script will scroll on the timer.", !ok);
+    if (followKind !== "local") on = false;
+  }
+  store.set("follow", on ? followKind : "");  // remembered only for the engine you agreed to
+  setFollow(on);
+}
+function moveStage() {
+  // the video is the page: badge, timer and buttons go on top of it
+  $("live").classList.add("video-mode");
+  $("recLabel").classList.add("badge");
+  $("stage").append($("recLabel"), $("timer"), document.querySelector("#live .row"));
+  $("phase").hidden = true;
+  const fit = () => {
+    const v = $("self");
+    if (v.videoWidth) document.documentElement.style.setProperty("--ar", v.videoWidth / v.videoHeight);
+  };
+  $("self").addEventListener("loadedmetadata", fit);
+  $("self").addEventListener("resize", fit);
+}
+async function setUpVideo() {
+  moveStage();
+  $("voiceBlock").hidden = true; $("readAloud").checked = false; $("prompter").hidden = false; $("pControls").hidden = false;
+  $("repeat").hidden = true; $("toggleText").hidden = true; $("restart").hidden = false; $("showText").closest("label").hidden = true;
+  $("showText").checked = false;
+  $("start").textContent = "Start recording";
+  document.title = document.querySelector("#setup h1").textContent = "Record your video";
+  document.querySelector("#live .keys").innerHTML = "<kbd>Space</kbd> finish · <kbd>V</kbd> video · <kbd>P</kbd> pause script · <kbd>↑</kbd><kbd>↓</kbd> speed";
+  $("pSize").value = store.get("pSize") || 22; $("pSpeed").value = store.get("pSpeed") || 100; $("pShade").value = store.get("pShade") || 0;
+  setPrompterLook();
+  ["pSize", "pShade", "pSpeed"].forEach(id => $(id).oninput = setPrompterLook);
+  $("pMirror").onchange = setPrompterLook;
+  $("pPlay").onclick = Prompter.toggle;
+  $("pBack").onclick = Prompter.top;
+  Prompter.onjump = jump => answering && log("prompter_jump", jump);  // to find out why the script skipped
+  followKind = touch ? "none" : await Prompter.engine();  // the phone's mic can't serve both at once
+  if (followKind === "none") return void ($("followLive").hidden = true);
+  $("followBlock").hidden = false;
+  document.querySelector(".followNote").textContent = FOLLOW_NOTE[followKind];
+  document.querySelectorAll(".pFollow").forEach(box => box.onchange = () => chooseFollow(box.checked));
+  if (store.get("follow") === followKind) setFollow(true);
+}
+
+function nextStep() {
+  step++;
+  if (step >= steps.length) return finishSession();
+  const s = steps[step];
+  $("progress").textContent = videoMode ? session.round || "Video"
+    : `Question ${s.n} of ${s.total}` + (s.part ? ` · follow-up ${s.part}` : s.type ? ` · ${s.type}` : "");
+  $("qtext").textContent = s.text;
+  $("timer").textContent = "0:00"; $("timer").className = "";
+  log("question_shown", { q: s.q, part: s.part, text: s.text });
+  ask(s);
+}
+
+function onNext() {
+  if (ending || restarting || counting || $("live").hidden) return;
+  if (!answering) return beginAnswer();
+  endAnswer();
+  nextStep();
+}
+
+function onRepeat() {
+  if (ending || $("live").hidden) return;
+  const s = steps[step];
+  log("repeat", { q: s.q, part: s.part });
+  if (!answering) return void ask(s);
+  speak(s);
+}
+
+let view = { video: true, text: true };
+function applyView() {
+  view = { video: $("selfView").checked, text: $("showText").checked };
+  $("liveVideo").style.visibility = view.video ? "visible" : "hidden";
+  $("qtext").style.visibility = view.text ? "visible" : "hidden";
+  $("toggleView").textContent = view.video ? "Hide my video" : "Show my video";
+  $("toggleText").textContent = view.text ? "Hide text" : "Show text";
+}
+function toggle(box) { $(box).checked = !$(box).checked; applyView(); }
+
+setInterval(() => {
+  if (!answering) return;
+  const secs = (performance.now() - answerT0) / 1000, target = steps[step].target;
+  $("timer").textContent = mmss(secs);
+  $("timer").className = secs > target * 1.25 ? "far" : secs > target ? "over" : "";
+}, 250);
+
+async function finishSession() {
+  if (ending || restarting || counting) return;
+  ending = true;
+  endedEarly = step < steps.length;
+  endAnswer();
+  speakToken++;
+  stopSpeech();
+  log("session_end");
+  show("done");
+  if (recorder.state !== "inactive") {
+    const stopped = new Promise(r => recorder.onstop = r);
+    recorder.stop();
+    await stopped;
+  }
+  stopStream();
+  wakeLock?.release().catch(() => {});
+  while (chunks.length && !fatal) await pump();
+  if (fatal) return fail("The recording could not be saved: " + fatal);
+  for (let i = 0; ; i++) {
+    try { await post("api/events", eventsPayload(), "application/json"); await post("api/finish"); break; }
+    catch (e) { if (e.permanent || i >= 5) return fail(e.message); await sleep(2000); }
+  }
+  $("doneTitle").textContent = "Converting to MP4…";
+  for (;;) {
+    await sleep(1500);
+    let s;
+    try { s = await (await fetch("api/status")).json(); } catch { continue; }
+    if (s.state === "done") return showDone(s);
+    if (s.state === "error") return fail(`MP4 conversion failed (${s.error}). The raw recording is kept at ${s.file}`);
+  }
+}
+
+function fail(message) {
+  ending = "failed";
+  $("doneTitle").textContent = "Something went wrong";
+  $("doneMsg").textContent = message;
+  $("doneActions").hidden = false;
+}
+
+function showDone(s) {
+  ending = "saved";
+  $("doneTitle").textContent = endedEarly ? "Stopped early · Recording saved" : "Recording saved";
+  const code = document.createElement("code");
+  code.textContent = s.file;
+  const after = document.createElement("p");
+  after.textContent = videoMode ? "Play, download or review it from the job board: the Recorder, or the posting's card."
+    : "Run /interview-review in Claude Code for your transcript, scores and coaching.";
+  $("doneText").replaceChildren("Saved to ", code, after);
+  $("playback").src = "api/recording";
+  $("playback").hidden = false;
+  $("doneActions").hidden = false;
+}
+
+/* ---------- retry mid-take (video mode) ---------- */
+// Throws the take away and counts you in again, with the camera kept open. The footage sent so far goes
+// to the Recycle Bin; the session is the same one, so it starts over at chunk 0.
+let restarting = false;
+async function restartTake() {
+  if (ending || restarting || counting || $("live").hidden || !recorder) return;
+  const secs = answering ? (performance.now() - answerT0) / 1000 : 0;
+  if (secs > 15 && !confirm("Throw this take away and start again?\n\nIt goes to the Recycle Bin.")) return;
+  restarting = true;
+  $("restart").disabled = true;
+  answering = false;
+  speakToken++;
+  Prompter.stop();
+  if (recorder.state !== "inactive") {
+    const stopped = new Promise(r => recorder.onstop = r);
+    recorder.stop();
+    await stopped;
+  }
+  chunks.length = 0;
+  await uploading;
+  chunks.length = 0;
+  wakeLock?.release().catch(() => {});
+  if (seq > 0) {
+    try { await post(`api/delete?session=${encodeURIComponent(session.id)}&stopped=1`); }
+    catch (e) {
+      $("restart").disabled = false; restarting = false;
+      ending = "failed";
+      show("done");
+      $("doneTitle").textContent = "Couldn't start over";
+      $("doneMsg").textContent = "The take wasn't deleted: " + e.message;
+      $("doneActions").hidden = false;
+      return;
+    }
+  }
+  events = []; seq = 0; fatal = null; $("liveMsg").textContent = "";
+  restarting = false;
+  $("restart").disabled = false;
+  $("start").disabled = false;
+  await startSession();
+}
+
+/* ---------- delete and retry ---------- */
+// Names the session on screen, so an old tab can't act on a newer one. A page that has ended its own
+// recording says so; otherwise the server refuses while chunks are still arriving.
+const ownRequest = path => `${path}?session=${encodeURIComponent(session.id)}${ending ? "&stopped=1" : ""}`;
+
+async function act(path) {
+  const buttons = document.querySelectorAll(".actions button");
+  buttons.forEach(b => b.disabled = true);
+  try { return await post(ownRequest(path)); }
+  catch (e) {
+    const text = e instanceof TypeError
+      ? "The practice page's server has stopped. Start the job board, then use Retry on the card." : e.message;
+    if ($("setup").hidden) $("doneMsg").textContent = text; else setupMessage(text, true);
+    return false;
+  } finally { buttons.forEach(b => b.disabled = false); }
+}
+
+// The new take may live at another address (the job board serves each session at its own).
+async function retry() { const r = await act("api/retry"); if (r) location.href = new URL(r.next || "./", location.href).href; }
+
+async function deleteRecording() {
+  if (!confirm("Delete this recording?\n\nThe video, still frames and transcript go to the Recycle Bin. The questions and any review report are kept.")) return;
+  const video = $("playback"), src = video.getAttribute("src");
+  video.removeAttribute("src"); video.load();  // let go of the file
+  if (!await act("api/delete")) { if (src) video.src = src; return; }
+  if (!$("setup").hidden) return location.reload();
+  video.hidden = true;
+  $("doneTitle").textContent = "Recording deleted";
+  $("doneText").textContent = "It's in the Recycle Bin. Retry to record these questions again.";
+  $("doneMsg").textContent = "";
+  document.querySelector("#doneActions .delete").hidden = true;
+}
+
+/* ---------- wiring ---------- */
+$("rescan").onclick = rescan;
+$("camera").onchange = openStream;
+$("mic").onchange = openStream;
+$("start").onclick = startSession;
+$("next").onclick = onNext;
+$("repeat").onclick = onRepeat;
+$("toggleView").onclick = () => toggle("selfView");
+$("toggleText").onclick = () => toggle("showText");
+$("end").onclick = finishSession;
+$("restart").onclick = restartTake;
+document.addEventListener("keydown", e => {
+  if ($("live").hidden || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  const key = e.key.toLowerCase();
+  if (key === " ") { e.preventDefault(); onNext(); }
+  else if (videoMode && key === "p") Prompter.toggle();
+  else if (videoMode && key === "arrowup") { e.preventDefault(); $("pSpeed").value = Math.min(200, +$("pSpeed").value + 10); }
+  else if (videoMode && key === "arrowdown") { e.preventDefault(); $("pSpeed").value = Math.max(40, +$("pSpeed").value - 10); }
+  else if (key === "r" && !videoMode) onRepeat();
+  else if (key === "v") toggle("selfView");
+  else if (key === "t" && !videoMode) toggle("showText");
+});
+// A focused button would also fire on Space; drop focus after each click.
+document.querySelectorAll("#live button, #live input[type=checkbox]").forEach(b => b.addEventListener("mouseup", () => b.blur()));
+addEventListener("beforeunload", e => { if (recorder && ending !== "saved" && ending !== "failed") e.preventDefault(); });
+$("voice").onchange = () => { store.set("voice", $("voice").value); stopSpeech(); prepareVoice(); };
+$("readAloud").onchange = prepareVoice;
+$("hear").onclick = hearVoice;
+document.querySelectorAll(".actions .retry").forEach(b => b.onclick = retry);
+document.querySelectorAll(".actions .delete").forEach(b => b.onclick = deleteRecording);
+// The server stops once no page has called it for a while.
+setInterval(() => fetch("api/status").catch(() => {}), 60000);
+
+(async () => {
+  try {
+    const [q, s] = await Promise.all(["api/questions", "api/status"].map(async u => (await fetch(u)).json()));
+    session = { ...q, state: s.state, id: s.id };
+    $("setupActions").hidden = s.state === "ready";
+    $("start").hidden = s.state !== "ready";  // an earlier recording: Retry takes its place
+    steps = buildSteps(q.questions);
+    videoMode = q.mode === "video-ask";
+    $("sessionInfo").textContent = videoMode
+      ? [q.company, q.round || "Video for a job posting", "the script scrolls on screen as you record"].filter(Boolean).join(" · ")
+      : [q.company, q.round, `${q.questions.length} questions`].filter(Boolean).join(" · ");
+    if (videoMode) await setUpVideo(); else $("pKeys").hidden = true;
+  } catch {
+    $("sessionInfo").textContent = "Can't load the session. Is the job board still running?";
+  }
+  if (!videoMode) listVoices();  // not awaited: the camera can be set up while the voice is generated
+  if (!navigator.mediaDevices) return setupMessage("This browser can't access the camera. Open the page in Chrome: at 127.0.0.1 on the laptop, or at its https:// address on your phone.", true);
+  navigator.mediaDevices.addEventListener("devicechange", async () => {
+    if (recorder) return;
+    const before = $("camera").value + "|" + $("mic").value;
+    await listDevices();
+    if (!stream || before !== $("camera").value + "|" + $("mic").value) openStream();
+  });
+  await rescan();
+})();
+</script>
+</body>
+</html>

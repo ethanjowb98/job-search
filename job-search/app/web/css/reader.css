@@ -1,0 +1,179 @@
+/* The reading window, shared by the board and the quiz page (web/reader.html and .js). */
+/* The board's basics, repeated for the window only, so it looks the same on a page styled differently. */
+#reader { font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+:where(#reader) button { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; min-height: auto; cursor: pointer; }
+:where(#reader) button:hover:not(:disabled) { border-color: var(--accent); }
+:where(#reader) button:disabled { opacity: .5; cursor: default; }
+:where(#reader) button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 400; }
+:where(#reader) button.primary:hover:not(:disabled) { filter: brightness(1.08); }
+:where(#reader) button.danger { border-color: transparent; background: none; color: var(--danger); }
+:where(#reader) button.danger:hover:not(:disabled) { background: var(--danger-soft); border-color: transparent; }
+:where(#reader) :is(button, select, textarea):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+:where(#reader) :is(select, textarea) { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+:where(#reader) textarea { resize: vertical; min-height: 64px; }
+:where(#reader) .popover { position: absolute; z-index: 20; top: calc(100% + 4px); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 20px rgba(16,24,40,.15); padding: 6px; }
+:where(#reader) details.drop { position: relative; }
+:where(#reader) details.drop summary { list-style: none; cursor: pointer; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; white-space: nowrap; }
+:where(#reader) details.drop summary::-webkit-details-marker { display: none; }
+:where(#reader) details.drop .popover { right: 0; min-width: 230px; max-width: 92vw; max-height: 60vh; overflow: auto; }
+:where(#reader) .chip { font-size: 11px; padding: 1px 7px; border-radius: 10px; background: var(--bg); color: var(--muted); border: 1px solid var(--line); white-space: nowrap; }
+:where(#reader) a.chip { color: var(--accent); text-decoration: none; }
+:where(#reader) a.chip:hover { border-color: var(--accent); }
+:where(#reader) .next-step { border-radius: 6px; padding: 8px 10px; margin: 0 0 14px; font-size: 13px; }
+:where(#reader) .next-step.neg { background: var(--danger-soft); }
+:where(#reader) .empty { color: var(--muted); font-size: 12px; text-align: center; padding: 14px 0; }
+.clamp2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+
+/* Reading status of a document (features/reading.py) */
+select.reading { flex: none; font-size: 12px; padding: 3px 5px; border-radius: 6px; cursor: pointer; }
+select.reading[data-status="todo"] { color: var(--muted); }
+select.reading[data-status="reading"] { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); font-weight: 600; }
+select.reading[data-status="read"] { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); font-weight: 600; }
+select.reading option { background: var(--panel); color: var(--text); font-weight: 400; }
+/* Reading window for prep docs, review reports and the files they link to */
+#reader { width: min(920px, 96vw); height: 92vh; max-height: 92vh; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); }
+#reader[open] { display: flex; flex-direction: column; }
+#rFrame { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--panel); color: var(--text); }
+#reader::backdrop { background: rgba(8, 12, 20, .55); }
+/* Navigation and the title on the left; then reading status, read aloud, view, and comments/close */
+.r-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px 8px 14px; border-bottom: 1px solid var(--line); }
+.r-head button, .r-head select, .r-head details.drop summary { height: 32px; font-size: 13px; }
+.r-head button, .r-head details.drop summary { display: flex; align-items: center; justify-content: center; min-width: 32px; padding: 0 10px; white-space: nowrap; border-color: transparent; background: none; }
+.r-head button:hover:not(:disabled), .r-head details.drop summary:hover { border-color: transparent; background: var(--accent-soft); }
+.r-head button[aria-pressed="true"], .r-head button[aria-expanded="true"], .r-head details.drop[open] summary { background: var(--accent-soft); color: var(--accent); }
+.r-head button:disabled { opacity: .4; cursor: default; }
+#rBack { font-size: 16px; margin-left: -6px; }
+#rBack:disabled { display: none; }
+.r-group { display: flex; align-items: center; gap: 2px; padding-left: 8px; border-left: 1px solid var(--line); }
+#rCrumb { flex: 1 1 180px; min-width: 0; display: flex; align-items: center; gap: 8px; color: var(--muted); }
+#rCrumb span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#rCrumb b { color: var(--text); }
+#rCrumb .chip { flex: none; font-size: 12px; padding: 2px 9px; }
+#rBody { flex: 1; min-width: 0; overflow: auto; padding: 8px 26px 32px; font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; }
+#rBody h1 { font-size: 22px; margin: 14px 0 10px; }
+#rBody h2 { font-size: 18px; margin: 22px 0 8px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+#rBody h3 { font-size: 15px; color: var(--text); text-transform: none; letter-spacing: 0; margin: 18px 0 6px; }
+#rBody a { color: var(--accent); }
+#rBody table { display: block; overflow-x: auto; border-collapse: collapse; margin: 10px 0; }
+#rBody th, #rBody td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; overflow-wrap: normal; }
+#rBody th { background: var(--bg); }
+#rBody thead:not(:has(th:not(:empty))) { display: none; }  /* "| | |" key-value tables have no header */
+#rBody code { background: var(--bg); border-radius: 4px; padding: 1px 5px; font-size: 13px; }
+#rBody pre { background: var(--bg); border-radius: 6px; padding: 10px 12px; overflow-x: auto; }
+#rBody pre code { padding: 0; }
+#rBody pre.plain { white-space: pre-wrap; }
+#rBody blockquote { margin: 10px 0; padding: 2px 14px; border-left: 3px solid var(--accent); background: var(--bg); }
+#rBody img { max-width: 100%; }
+#rBody .missing { margin-top: 24px; }
+/* A PDF fills the reading window, shown by the browser's own viewer */
+#reader:has(#rBody.pdf) { width: min(1040px, 96vw); }
+#rBody.pdf { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+#rBody.pdf iframe { flex: 1; width: 100%; min-height: 0; border: 0; }
+/* Comments on a document (web/js/comments.js) */
+#reader.noted { width: min(1240px, 96vw); }
+.r-main { flex: 1; display: flex; min-height: 0; position: relative; }
+#rNotes { flex: 0 0 360px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; padding: 12px; background: var(--lane); border-left: 1px solid var(--line); }
+#rList { display: flex; flex-direction: column; gap: 10px; }
+#rNotesMsg { margin: 0; color: var(--danger); font-size: 12.5px; }
+#rNotesMsg:empty { display: none; }
+#rAskDoc, #rCheck { flex: none; }
+#reader.focus.composing:not(.peek) #rCheck, #reader.typing #rCheck { display: none; }
+#rCompose, .note { flex: none; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 11px; }
+#rCompose { border-color: var(--accent); }
+.note.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+#rQuote, .note button.quote { margin: 0 0 8px; padding: 0 0 0 8px; border: 0; border-left: 3px solid var(--warn); border-radius: 0; background: none; color: var(--muted); font-size: 12.5px; text-align: left; width: 100%; overflow-wrap: anywhere; }
+#rCompose textarea, .note textarea { display: block; width: 100%; }
+.note p.text { margin: 0; font-size: 13.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.note p.lost { margin: 0 0 8px; font-size: 12px; color: var(--warn); }
+.note .reply, .note .mine { margin-top: 9px; padding: 7px 9px; border-radius: 7px; background: var(--accent-soft); }
+.note .mine { background: var(--bg); }
+.note .reply b, .note .mine b { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.note button.fold { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
+.note button.fold .preview { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--muted); }
+.note p.whole { margin: 0 0 8px; font-size: 12px; color: var(--muted); font-style: italic; }
+.note .answer { font-size: 13.5px; line-height: 1.55; overflow-wrap: anywhere; }
+.note .answer > * { margin: 6px 0; }
+.note .answer > :first-child { margin-top: 2px; }
+.note .answer > :last-child { margin-bottom: 0; }
+.note .answer ul, .note .answer ol { padding-left: 20px; }
+.note .answer h1, .note .answer h2, .note .answer h3, .note .answer h4 { font-size: 13.5px; }
+.note .answer a { color: var(--accent); }
+.note .answer code { background: var(--bg); border-radius: 4px; padding: 1px 4px; font-size: 12px; }
+.note .answer pre { background: var(--bg); border-radius: 6px; padding: 8px 9px; overflow-x: auto; }
+.note .answer pre code { padding: 0; }
+.note .answer table { display: block; overflow-x: auto; border-collapse: collapse; }
+.note .answer th, .note .answer td { border: 1px solid var(--line); padding: 4px 6px; text-align: left; }
+.note button.unfold { display: block; width: 100%; margin-top: 9px; font-size: 13px; font-weight: 600; color: var(--accent); border-color: var(--accent); }
+.note .waiting { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 9px; font-size: 13px; color: var(--muted); }
+.note .waiting button { font-size: 12px; padding: 3px 9px; }
+.note p.problem { margin: 9px 0 0; font-size: 12.5px; color: var(--danger); overflow-wrap: anywhere; }
+.r-head #rNotesBtn.fresh, #rAnswered { border-color: var(--accent); color: var(--accent); }
+.note-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: flex-end; margin-top: 8px; }
+.note-actions button { font-size: 12.5px; padding: 4px 10px; }
+.note-actions .when { margin-right: auto; font-size: 11px; color: var(--muted); }
+#rPick { position: fixed; z-index: 5; display: flex; flex-direction: column; min-width: 180px; padding: 4px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+#rPick button { border: 0; background: none; text-align: left; padding: 7px 12px; font-size: 13.5px; white-space: nowrap; }
+#rPick button:hover, #rPick button:focus-visible { background: var(--accent-soft); }
+/* Highlight colors (features/highlights.py) */
+#rColors { display: flex; align-items: center; gap: 8px; padding: 5px 12px; font-size: 13.5px; }
+#rColors[hidden] { display: none; }
+#rColors span { margin-right: auto; padding-right: 6px; }
+#rPick #rColors button { width: 24px; height: 24px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--mark); }
+#rPick #rColors button:hover, #rPick #rColors button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (pointer: coarse) { #rPick #rColors button { width: 34px; height: 34px; } }
+[data-color="yellow"] { --mark: #ffe14d; }
+[data-color="green"] { --mark: #6fd47e; }
+[data-color="blue"] { --mark: #6bb8ff; }
+[data-color="pink"] { --mark: #ff8cc6; }
+::highlight(mark-yellow) { background-color: rgba(255, 225, 0, .42); }
+::highlight(mark-green) { background-color: rgba(60, 200, 85, .34); }
+::highlight(mark-blue) { background-color: rgba(50, 150, 255, .30); }
+::highlight(mark-pink) { background-color: rgba(255, 80, 170, .30); }
+::highlight(note) { background-color: rgba(240, 181, 74, .34); }
+::highlight(note-on) { background-color: rgba(240, 181, 74, .75); }
+::highlight(note-draft) { background-color: rgba(107, 156, 255, .4); }
+
+/* Read aloud (web/js/speech.js) */
+::highlight(speaking) { background-color: rgba(58, 190, 130, .42); }
+.r-speech:has(> #rPlay[hidden]) { display: none; }  /* nothing to read aloud here */
+.r-head #rAudio summary { padding: 0; min-width: 26px; }
+.r-head #rAudio.busy summary { color: var(--accent); background: var(--accent-soft); }  /* audio is being prepared */
+#rAudio .popover { display: flex; flex-direction: column; gap: 8px; padding: 10px; }
+#rAudio label { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--muted); }
+#rAudio label select { width: 170px; padding: 0 6px; }
+#rAudio .popover button { border-color: var(--line); white-space: normal; }
+#rSpeechMsg { font-size: 12.5px; color: var(--muted); margin-right: 4px; }
+#rSpeechMsg.err { color: var(--danger); }
+#rSpeechMsg:empty { display: none; }
+
+/* Focus mode and full screen (web/js/focus.js). :has(#rBody) outranks the narrower widths set for PDFs and comments. */
+#reader:is(.focus, .wide):has(#rBody) { width: 100vw; height: 100vh; max-width: 100vw; max-height: 100vh; margin: 0; border: 0; border-radius: 0; }
+#reader.wide:not(.focus) #rBody:not(.pdf) > * { max-width: 900px; margin-left: auto; margin-right: auto; }
+#reader.focus :is(#rFull, #rCrumb, #rReading, #rNotesBtn, #rClose, #rAudio) { display: none; }
+#reader.focus .r-end:not(:has(> #rAnswered:not([hidden]))) { display: none; }
+#rSections { flex: 1 1 180px; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.r-head #rSections button { font-size: 16px; }
+#rSectionName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+#reader.focus #rBody { padding-top: 34vh; padding-bottom: 55vh; font-size: 17px; outline: none; }
+#reader.focus #rBody > * { max-width: 760px; margin-left: auto; margin-right: auto; }
+#reader.focus #rBody > .away { display: none; }
+/* the comments panel appears only while you write a comment, or when you ask to see it */
+#reader.focus:not(.composing):not(.peek) #rNotes { display: none; }
+#reader.focus.composing:not(.peek) :is(#rList, #rAskDoc) { display: none; }
+.r-shade { position: absolute; z-index: 1; background: var(--panel); opacity: .76; pointer-events: none; transition: height .12s, top .12s; }
+@media (prefers-reduced-motion: reduce) { .r-shade { transition: none; } }
+
+/* Typing a comment on a touch screen (web/js/comments.js): fit what the on-screen keyboard leaves visible */
+@media (pointer: coarse) { #rNotes textarea { font-size: 16px; } }  /* smaller text makes iPhones zoom in */
+#reader.typing:has(#rBody) { top: var(--seen-top); bottom: auto; width: 100vw; max-width: 100vw; height: var(--seen-height); max-height: var(--seen-height); margin: 0 auto; border: 0; border-radius: 0; }
+#reader.typing #rFrame:fullscreen { padding-bottom: var(--covered); }
+#reader.typing :is(.r-head, .r-shade, #rAskDoc, #rCompose:not(.writing), .note:not(.writing)) { display: none; }
+#reader.typing #rBody { padding-top: 8px; padding-bottom: 8px; }
+@media (max-width: 640px) { #reader.typing #rNotes { flex: 0 0 auto; max-height: 100%; } }
+
+@media (max-width: 640px) {
+  #rBody { padding: 8px 14px 24px; }
+  .r-main { flex-direction: column; }
+  #rNotes { flex: 0 1 auto; max-height: 55%; border-left: 0; border-top: 1px solid var(--line); }
+}

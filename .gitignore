@@ -1,0 +1,20 @@
+# Each person's search lives in workspaces/<name>/ (resume, database, roles, prep). Never commit it.
+workspaces/*
+!workspaces/.gitkeep
+
+# Legacy single-person layout, if you use it instead of workspaces
+job-search/db/
+job-search/data/
+job-search/resume/
+job-search/roles/
+job-search/interview-prep/
+job-search/interview-practice/sessions/
+job-search/interview-practice/models/
+job-search/rules.md
+!job-search/resume/tools/
+
+*.pdf
+*.db
+__pycache__/
+node_modules/
+.superpowers/

@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Profile · Job Board</title>
+<link rel="icon" href="data:,">
+<script>
+// Same theme choice as the board's ⋯ menu, set before the page paints.
+try { const t = localStorage.getItem("board.theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}
+</script>
+<link rel="stylesheet" href="/design.css">
+<link rel="stylesheet" href="/profile.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="up" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></symbol>
+  <symbol id="doc" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6"/></symbol>
+  <symbol id="warn" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></symbol>
+  <symbol id="cam" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+</svg>
+
+<main class="shell">
+  <div class="mockbar"><a class="btn sm" href="/">← Job Board</a></div>
+
+  <!-- ============ ONBOARDING ============ -->
+  <section id="onboard" aria-labelledby="ob-title" hidden>
+    <ol class="steps" aria-label="Setup progress">
+      <li id="st1" aria-current="step">1 · Resume</li><li id="st2">2 · Check details</li><li id="st3">3 · Search rules</li>
+    </ol>
+
+    <div class="panel-card" id="step1" style="margin-top:var(--s5)">
+      <div>
+        <p class="eyebrow">Step 1 of 3</p>
+        <h1 id="ob-title" tabindex="-1">Drop your resume to get started</h1>
+        <p class="muted">It's read once to fill in your profile and stays on this computer. You check every field before anything is saved.</p>
+      </div>
+      <label class="drop" id="drop">
+        <input type="file" id="file" accept=".pdf,.docx,.md,.txt" aria-describedby="drop-hint drop-err">
+        <svg class="i"><use href="#up"/></svg>
+        <strong>Drag your resume here, or <span style="color:var(--accent);text-decoration:underline">browse</span></strong>
+        <span class="muted" id="drop-hint">PDF, DOCX, Markdown or text · up to 5 MB</span>
+      </label>
+      <p class="err" id="drop-err" role="alert" hidden><svg class="i"><use href="#warn"/></svg><span></span></p>
+      <div class="filecard" id="filecard" hidden>
+        <svg class="i" style="width:24px;height:24px"><use href="#doc"/></svg>
+        <div class="grow">
+          <div id="fname" style="font-weight:600"></div>
+          <div class="bar" role="progressbar" aria-label="Reading resume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="fbar"></i></div>
+          <div class="muted" id="fstat" aria-live="polite" style="font-size:var(--t-xs);margin-top:var(--s1)"></div>
+        </div>
+        <button class="btn ghost icon" id="fremove" aria-label="Remove file"><svg class="i"><use href="#x"/></svg></button>
+      </div>
+      <div class="row"><button class="btn link" id="skip">Skip. I'll fill it in by hand</button><span class="grow"></span><button class="btn primary" id="go1" disabled>Continue</button></div>
+    </div>
+
+    <div class="panel-card" id="step2" style="margin-top:var(--s5)" hidden>
+      <div>
+        <p class="eyebrow">Step 2 of 3</p>
+        <h1 tabindex="-1">Check what we found</h1>
+        <p class="muted">Change anything. Fields marked "Check" are guesses. Nothing is saved until you finish.</p>
+      </div>
+      <p class="callout warn" id="ob-note" hidden></p>
+      <div class="grid2">
+        <label class="field">Full name<input class="input" data-k="personal.name" autocomplete="name"></label>
+        <label class="field">Headline<input class="input" data-k="personal.headline"></label>
+        <label class="field">Email<input class="input" type="email" data-k="personal.email" autocomplete="email"></label>
+        <label class="field">Phone<input class="input" type="tel" data-k="personal.phone" autocomplete="tel"></label>
+        <label class="field">Location<input class="input" data-k="personal.location"><span class="conf" data-check="location" hidden>Check: read from the header</span></label>
+        <label class="field">Years of experience<input class="input" inputmode="numeric" data-k="personal.years"><span class="conf" data-check="years" hidden>Check: found in the text</span></label>
+        <label class="field">LinkedIn<input class="input" data-k="personal.linkedin"></label>
+        <label class="field">Portfolio / GitHub<input class="input" data-k="personal.portfolio"></label>
+      </div>
+      <p class="err" id="ob-err" role="alert" hidden></p>
+      <div class="row"><button class="btn" id="back2">Back</button><span class="grow"></span><button class="btn primary" id="go2">Looks right. Continue</button></div>
+    </div>
+
+    <div class="panel-card" id="step3" style="margin-top:var(--s5)" hidden>
+      <div>
+        <p class="eyebrow">Step 3 of 3</p>
+        <h1 tabindex="-1">What are you looking for?</h1>
+        <p class="muted">Pay rules and location preferences start with sensible defaults. Change them any time under Search rules.</p>
+      </div>
+      <div class="grid2">
+        <label class="field wide">Target roles<input class="input" data-k="rules.roles" placeholder="For example: QA Automation, SDET"></label>
+        <label class="field">Home base<input class="input" data-k="rules.home"></label>
+        <label class="field">Available from<input class="input" data-k="answers.start" placeholder="Immediately"></label>
+      </div>
+      <p class="err" id="ob-err3" role="alert" hidden></p>
+      <div class="row"><button class="btn" id="back3">Back</button><span class="grow"></span><button class="btn primary" id="go3">Finish setup</button></div>
+    </div>
+  </section>
+
+  <!-- ============ PROFILE AND SETTINGS ============ -->
+  <section id="profile" aria-labelledby="pf-title" hidden>
+    <div class="panel-card">
+      <div class="head">
+        <div class="photo">
+          <button class="avatar" id="avatar" aria-label="Change profile photo" title="Change photo"><span id="initials"></span><img id="pimg" alt="Profile photo" hidden><span class="cam" aria-hidden="true"><svg class="i sm"><use href="#cam"/></svg></span></button>
+          <input type="file" id="pfile" accept="image/png,image/jpeg,image/webp" class="visually-hidden" tabindex="-1" aria-hidden="true">
+        </div>
+        <div class="grow">
+          <h1 id="pf-title"></h1>
+          <p class="muted" id="pf-sub"></p>
+          <div class="meter"><span id="pf-pct"></span><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Profile completeness"><i id="pf-bar"></i></div></div>
+          <div class="row" style="margin-top:var(--s2)"><button class="btn link" id="premove" hidden>Remove photo</button><span class="err" id="perr" role="alert" hidden></span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="settings" style="margin-top:var(--s5)">
+      <div class="snav" role="tablist" aria-label="Settings sections" aria-orientation="vertical">
+        <button role="tab" id="t-resume" aria-selected="true" aria-controls="g-resume" data-g="resume">Resume</button>
+        <button role="tab" id="t-personal" aria-selected="false" aria-controls="g-personal" data-g="personal">Personal details</button>
+        <button role="tab" id="t-rules" aria-selected="false" aria-controls="g-rules" data-g="rules">Search rules</button>
+        <button role="tab" id="t-answers" aria-selected="false" aria-controls="g-answers" data-g="answers">Application answers</button>
+        <button role="tab" id="t-prefs" aria-selected="false" aria-controls="g-prefs" data-g="prefs">App preferences</button>
+        <button role="tab" id="t-data" aria-selected="false" aria-controls="g-data" data-g="data">Data and privacy</button>
+      </div>
+
+      <div>
+        <div class="sgroup" id="g-resume" role="tabpanel" aria-labelledby="t-resume">
+          <h2>Resume</h2>
+          <div class="filecard" id="r-card">
+            <svg class="i" style="width:24px;height:24px"><use href="#doc"/></svg>
+            <div class="grow"><strong id="r-name">No resume yet</strong><div class="muted" id="r-sub" style="font-size:var(--t-xs)"></div></div>
+            <button class="btn sm" id="r-replace">Upload</button><button class="btn sm danger" id="r-remove" hidden>Remove</button>
+            <input type="file" id="rfile" accept=".pdf,.docx,.md,.txt" class="visually-hidden" tabindex="-1" aria-hidden="true">
+          </div>
+          <div class="bar" id="r-barwrap" hidden role="progressbar" aria-label="Uploading" aria-valuemin="0" aria-valuemax="100"><i id="r-bar"></i></div>
+          <p class="err" id="r-err" role="alert" hidden></p>
+          <div class="callout ok" id="r-found" hidden><div><p class="eyebrow">Read from the file</p><p id="r-found-text"></p><button class="btn sm" id="r-fill" style="margin-top:var(--s2)">Fill personal details from it</button></div></div>
+          <p class="muted" style="font-size:var(--t-sm)">This is the resume kept in your profile. The master resume the job-search skills read (<code>job-search/resume/master-resume.md</code>) is a separate file and isn't changed by this.</p>
+        </div>
+
+        <div class="sgroup" id="g-personal" role="tabpanel" aria-labelledby="t-personal" hidden>
+          <h2>Personal details</h2>
+          <div class="grid2">
+            <label class="field">Full name<input class="input" data-k="personal.name" autocomplete="name"></label>
+            <label class="field">Headline<input class="input" data-k="personal.headline"></label>
+            <label class="field">Email<input class="input" type="email" data-k="personal.email" autocomplete="email"></label>
+            <label class="field">Phone<input class="input" type="tel" data-k="personal.phone" autocomplete="tel"></label>
+            <label class="field">Location<input class="input" data-k="personal.location"></label>
+            <label class="field">Years of experience<input class="input" inputmode="numeric" data-k="personal.years"></label>
+            <label class="field wide">Home address<input class="input" data-k="personal.address" autocomplete="street-address"></label>
+            <label class="field">LinkedIn<input class="input" data-k="personal.linkedin"></label>
+            <label class="field">Portfolio / GitHub<input class="input" data-k="personal.portfolio"></label>
+            <label class="field wide">Languages<input class="input" data-k="personal.languages" placeholder="e.g. Spanish (native), English (fluent)"></label>
+          </div>
+          <p class="err" role="alert" data-err="personal" hidden></p>
+          <div class="row end"><button class="btn" data-discard="personal">Discard</button><button class="btn primary" data-save="personal">Save changes</button></div>
+        </div>
+
+        <div class="sgroup" id="g-rules" role="tabpanel" aria-labelledby="t-rules" hidden>
+          <h2>Search rules</h2>
+          <h3 class="eyebrow">Compensation rules</h3>
+          <p class="muted">First matching rule wins. A posting whose pay band tops out within the tolerance of the floor still passes, flagged.</p>
+          <div class="tbl rules-list" id="rules" role="table" aria-label="Compensation rules"></div>
+          <div class="row"><button class="btn sm" id="addRule">+ Add rule</button><span class="muted" style="font-size:var(--t-xs)">Pick a work setup, then optionally narrow by shift, place or role type.</span></div>
+          <p class="visually-hidden" id="live" aria-live="polite"></p>
+          <div class="setting"><div><strong>Part-time and contract roles</strong><div class="muted">Include them and judge pay pro-rata against the rule above.</div></div>
+            <button class="switch" role="switch" aria-checked="true" aria-label="Include part-time and contract roles" data-k="rules.parttime"></button></div>
+          <div class="setting"><div><strong>Pay not listed</strong><div class="muted">What to do when a posting shows no salary.</div></div>
+            <select class="select" style="width:190px" aria-label="Pay not listed" data-k="rules.no_pay"><option value="keep">Keep, mark unknown</option><option value="skip">Skip</option></select></div>
+
+          <h3 class="eyebrow" style="margin-top:var(--s4)">Location preferences</h3>
+          <div class="grid2">
+            <label class="field">Target roles<input class="input" data-k="rules.roles"></label>
+            <label class="field">Home base<input class="input" data-k="rules.home" autocomplete="address-level2"></label>
+            <label class="field wide">Time zone you can work<select class="select" data-k="rules.timezone"><option value="any">Any, including night shift</option><option value="day">Daytime only</option></select></label>
+          </div>
+          <div class="field">Work setups, in order of preference<ol class="prefs rules-list" id="prefs" aria-label="Work setup preference order"></ol></div>
+          <div class="field">Where I'd work on-site or hybrid<div class="chips" data-list="onsite_places"></div></div>
+          <div class="field">Where I'd work remotely for<div class="chips" data-list="remote_regions"></div></div>
+          <div class="field">Regions I can't work for<div class="chips" data-list="excluded_regions" data-bad></div></div>
+          <div class="setting"><div><strong>Relocate abroad with visa sponsorship</strong><div class="muted">Any country.</div></div>
+            <button class="switch" role="switch" aria-checked="false" aria-label="Consider relocation with visa sponsorship" data-k="rules.relocate"></button></div>
+          <div class="field">Countries I'm specifically interested in<div class="chips" data-list="countries"></div></div>
+
+          <h3 class="eyebrow" style="margin-top:var(--s4)">Skip list</h3>
+          <div class="field">Skip industries<div class="chips" data-list="skip_industries" data-bad></div></div>
+          <div class="field">Skip employers<div class="chips" data-list="skip_employers" data-bad></div></div>
+          <p class="err" role="alert" data-err="rules" hidden></p>
+          <div class="row end"><button class="btn" data-discard="rules">Discard</button><button class="btn primary" data-save="rules">Save changes</button></div>
+        </div>
+
+        <div class="sgroup" id="g-answers" role="tabpanel" aria-labelledby="t-answers" hidden>
+          <h2>Application answers</h2>
+          <p class="muted">Standard answers for application forms. Nothing is submitted for you.</p>
+          <div class="grid2">
+            <label class="field">Current pay (per year)<input class="input" data-k="answers.current_pay"></label>
+            <label class="field">Desired pay (per year)<input class="input" data-k="answers.desired_pay"></label>
+            <label class="field">Notice / start date<input class="input" data-k="answers.start"></label>
+            <label class="field">Work authorization<input class="input" data-k="answers.authorization"></label>
+            <label class="field">Degree answer<input class="input" data-k="answers.degree"></label>
+            <label class="field">Last employer, as written on forms<input class="input" data-k="answers.last_employer"></label>
+          </div>
+          <p class="err" role="alert" data-err="answers" hidden></p>
+          <div class="row end"><button class="btn" data-discard="answers">Discard</button><button class="btn primary" data-save="answers">Save changes</button></div>
+        </div>
+
+        <div class="sgroup" id="g-prefs" role="tabpanel" aria-labelledby="t-prefs" hidden>
+          <h2>App preferences</h2>
+          <div class="setting"><div><strong>Theme</strong><div class="muted">Shared with the board.</div></div>
+            <div class="seg" role="group" aria-label="Theme" id="theme"><button data-theme="" aria-pressed="true">System</button><button data-theme="light" aria-pressed="false">Light</button><button data-theme="dark" aria-pressed="false">Dark</button></div></div>
+          <div class="setting"><div><strong>Browser profile for applying</strong><div class="muted">Which Chrome profile the apply skill opens.</div></div>
+            <input class="input" style="width:170px" aria-label="Chrome profile" placeholder="Profile name" data-k="prefs.browser_profile"></div>
+          <div class="setting"><div><strong>Reduce motion</strong></div><button class="switch" role="switch" aria-checked="false" aria-label="Reduce motion" data-k="prefs.reduce_motion"></button></div>
+          <p class="err" role="alert" data-err="prefs" hidden></p>
+          <div class="row end"><button class="btn" data-discard="prefs">Discard</button><button class="btn primary" data-save="prefs">Save changes</button></div>
+        </div>
+
+        <div class="sgroup" id="g-data" role="tabpanel" aria-labelledby="t-data" hidden>
+          <h2>Data and privacy</h2>
+          <p class="muted">Everything here is stored on this computer (<code>job-search/db/profile.json</code> and <code>db/profile/</code>) and goes nowhere.</p>
+          <div class="setting"><div><strong>Export my data</strong><div class="muted">Profile and settings as one file. Doesn't include the resume or photo files.</div></div><a class="btn sm" href="/api/profile/export" download>Export</a></div>
+          <div class="setting"><div><strong>Reset profile</strong><div class="muted">Clears the profile, settings, resume and photo. Applications stay.</div></div><button class="btn sm danger" id="reset">Reset…</button></div>
+          <div class="callout bad confirm" id="reset-confirm" hidden role="alertdialog" aria-label="Confirm reset"><div class="grow"><p class="eyebrow">Reset profile?</p><p>This deletes your profile, settings, saved resume and photo. Your applications and everything on the board stay.</p></div><button class="btn" id="reset-no">Cancel</button><button class="btn danger" id="reset-yes" style="border:1px solid var(--danger)">Reset everything</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <div class="toast-wrap" id="toast" role="status" aria-live="polite"></div>
+</main>
+<script src="/core.js"></script>
+<script src="/profile.js"></script>
+</body>
+</html>

@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study Quiz</title>
+<link rel="icon" href="data:,">
+<script>
+// The theme chosen in the board's ⋯ menu, set before the page paints. "Auto" stores nothing and follows the device.
+function applyTheme() {
+  let t = null;
+  try { t = localStorage.getItem("board.theme"); } catch {}
+  if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+  else delete document.documentElement.dataset.theme;
+}
+applyTheme();
+addEventListener("storage", applyTheme);  // changed in another tab
+</script>
+<link rel="stylesheet" href="/tokens.css">
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
+h1 { font-size: 16px; margin: 0; }
+header a { color: var(--accent); text-decoration: none; font-size: 13px; }
+#counts { margin-left: auto; color: var(--muted); font-size: 13px; }
+main { max-width: 720px; margin: 0 auto; padding: 18px 16px 48px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; }
+[hidden] { display: none !important; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; cursor: pointer; min-height: 40px; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { cursor: default; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+button.link { border: 0; background: none; color: var(--accent); padding: 4px 0; min-height: 0; font-size: 13.5px; text-align: left; }
+fieldset { border: 0; padding: 0; margin: 0 0 16px; }
+legend { font-weight: 600; margin-bottom: 6px; padding: 0; }
+.choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.choices label { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 11px; cursor: pointer; font-size: 14px; }
+.choices label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.choices small { color: var(--muted); }
+.top { display: flex; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 13px; }
+#bar { height: 4px; border-radius: 2px; background: var(--line); margin: 8px 0 16px; overflow: hidden; }
+#bar i { display: block; height: 100%; background: var(--accent); }
+#question { font-size: 18px; line-height: 1.45; margin: 0 0 14px; }
+#options { display: grid; gap: 8px; }
+#options button { display: flex; gap: 10px; align-items: baseline; text-align: left; padding: 10px 12px; }
+#options kbd { color: var(--muted); font: 12px ui-monospace, Consolas, monospace; }
+#options button.right { border-color: var(--ok); background: var(--ok-soft); }
+#options button.wrong { border-color: var(--danger); background: var(--danger-soft); }
+#options button.right::after, #options button.wrong::after { margin-left: auto; font-size: 12px; font-weight: 700; }
+#options button.right::after { content: "✓ Correct"; color: var(--ok); }
+#options button.wrong::after { content: "✗ Your answer"; color: var(--danger); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+#typed { flex: 1 1 220px; min-height: 40px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.hint { color: var(--muted); font-size: 13px; }
+#feedback { margin-top: 16px; border-radius: 8px; padding: 12px 14px; background: var(--bg); }
+#feedback.right { background: var(--ok-soft); }
+#feedback.wrong { background: var(--danger-soft); }
+#feedback p { margin: 4px 0 0; }
+#feedback ul { margin: 6px 0 10px; padding-left: 20px; }
+#problem { color: var(--danger); font-size: 13.5px; margin: 10px 0 0; }
+.score { font-size: 34px; font-weight: 750; margin: 0; }
+main table { border-collapse: collapse; width: 100%; margin: 12px 0 18px; font-size: 14px; }
+main th, main td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+main td:last-child, main th:last-child { text-align: right; white-space: nowrap; }
+.missed { border-top: 1px solid var(--line); padding: 10px 0; }
+.missed p { margin: 0 0 4px; }
+dialog { width: min(860px, 96vw); height: 90vh; max-height: 90vh; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--text); }
+dialog[open] { display: flex; flex-direction: column; }
+dialog::backdrop { background: rgba(8, 12, 20, .55); }
+.d-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 14px; border-bottom: 1px solid var(--line); }
+/* Asking for more questions */
+#requests { margin-top: 14px; }
+#requests h2 { font-size: 14px; margin: 0 0 4px; }
+#requests ul { list-style: none; margin: 8px 0 0; padding: 0; }
+#requests li { display: flex; gap: 10px; align-items: baseline; justify-content: space-between; border-top: 1px solid var(--line); padding: 8px 0; font-size: 14px; overflow-wrap: anywhere; }
+#requests li span span { display: block; color: var(--muted); font-size: 13px; white-space: pre-wrap; }
+#ask .links { justify-content: space-between; }
+td button.link { padding: 0; }
+#request { width: min(480px, 96vw); height: fit-content; }
+#request form { display: flex; flex-direction: column; gap: 12px; padding: 16px 18px; }
+#request label { display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; color: var(--muted); }
+#request select, #request textarea { color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+#request textarea { min-height: 90px; resize: vertical; }
+#request .row { justify-content: flex-end; margin: 0; }
+#requestAbout, #requestProblem { margin: 0; font-size: 13px; color: var(--muted); }
+#requestProblem { color: var(--danger); }
+#requestProblem:empty { display: none; }
+</style>
+<link rel="stylesheet" href="/reader.css">
+</head>
+<body>
+<header>
+  <a href="/">‹ Job board</a>
+  <h1 id="title">Study quiz</h1>
+  <span id="counts" role="status"></span>
+</header>
+<main>
+  <section class="panel" id="setup" hidden>
+    <fieldset><legend>Which questions</legend><div class="choices" id="sets"></div></fieldset>
+    <fieldset><legend>How many</legend><div class="choices" id="sizes"></div></fieldset>
+    <fieldset><legend>Topics</legend><div class="choices" id="topics"></div></fieldset>
+    <button type="button" class="primary" id="start">Start</button>
+    <span class="hint" id="startHint"></span>
+  </section>
+
+  <section class="panel" id="ask" hidden>
+    <div class="top"><span id="topic"></span><span id="place"></span></div>
+    <div id="bar"><i></i></div>
+    <h2 id="question" tabindex="-1"></h2>
+    <div id="options"></div>
+    <form class="row" id="typing" autocomplete="off">
+      <input id="typed" aria-label="Your answer" spellcheck="false">
+      <button class="primary">Check</button>
+      <span class="hint" id="caseHint"></span>
+    </form>
+    <div class="row" id="aloud">
+      <button type="button" class="primary" id="reveal">Show the answer</button>
+      <span class="hint">Answer aloud first, in full sentences.</span>
+    </div>
+    <div id="feedback" aria-live="polite" hidden></div>
+    <div class="row" id="after"></div>
+    <div class="row links"><button type="button" class="link" id="back" hidden>‹ Previous question</button>
+      <button type="button" class="link" id="stop">End the round</button>
+      <button type="button" class="link" id="moreLikeThis" data-more hidden>Ask for more like this</button></div>
+  </section>
+
+  <section class="panel" id="done" hidden></section>
+  <section class="panel" id="requests" aria-label="Requests for more questions" hidden></section>
+  <p id="problem" role="alert"></p>
+</main>
+
+<!--reader-->
+
+<dialog id="request" aria-labelledby="requestTitle">
+  <div class="d-head"><strong id="requestTitle">Ask for more questions</strong></div>
+  <form id="requestForm">
+    <p id="requestAbout"></p>
+    <label>Topic<select id="requestTopic"></select></label>
+    <label>What do you want more of?<textarea id="requestNote" maxlength="1000" placeholder="For example: more on rejects, or harder price maths"></textarea></label>
+    <p id="requestProblem" role="alert"></p>
+    <div class="row"><button type="button" id="requestCancel">Cancel</button><button class="primary" id="requestSave">Save request</button></div>
+  </form>
+</dialog>
+
+<script src="/core.js"></script>
+<script src="/comments.js"></script>
+<script src="/speech.js"></script>
+<script src="/focus.js"></script>
+<script src="/reader.js"></script>
+<script>
+const { $, esc } = Board;
+const name = decodeURIComponent(location.pathname.split("/").filter(Boolean).pop());
+let quiz, round = [], at = 0, answers = [];
+
+const shuffle = list => {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+};
+const last = q => quiz.progress[q.id]?.last;
+const show = id => { ["setup", "ask", "done"].forEach(s => $(s).hidden = s !== id); drawRequests(); };
+const canAsk = () => !!quiz?.requests;  // absent from a board not restarted since requests were added
+
+async function load() {
+  try {
+    const res = await fetch("/api/quiz/" + encodeURIComponent(name), { cache: "no-store" });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    quiz = data;
+  } catch (e) {
+    $("problem").textContent = `Couldn't load the quiz: ${e.message}. Is the job board running?`;
+    return false;
+  }
+  $("title").textContent = quiz.title;
+  document.title = "Quiz: " + quiz.title;
+  $("problem").textContent = quiz.problems.length ? `${quiz.problems.length} question(s) left out: ${quiz.problems.join("; ")}` : "";
+  counts();
+  return true;
+}
+function counts() {
+  const all = quiz.questions.map(last);
+  $("counts").textContent = `${all.filter(x => x === "right").length} known · ${all.filter(x => x === "wrong").length} to review · ${all.filter(x => !x).length} new`;
+}
+
+// ---- choosing a round ----
+function radios(box, key, options, picked) {
+  $(box).innerHTML = options.map(([value, label]) =>
+    `<label><input type="radio" name="${key}" value="${value}" ${value === picked ? "checked" : ""}>${esc(label)}</label>`).join("");
+}
+const chosen = key => document.querySelector(`input[name="${key}"]:checked`)?.value;
+const pickedTopics = () => [...document.querySelectorAll("#topics input:checked")].map(x => x.value);
+function pool() {
+  const topics = new Set(pickedTopics()), set = chosen("set");
+  return quiz.questions.filter(q => topics.has(q.topic) && (set !== "missed" || last(q) === "wrong") && (set !== "new" || !last(q))
+    && (set !== "aloud" || q.type === "say"));
+}
+function updateStart() {
+  const n = pool().length, size = chosen("size") === "all" ? n : Math.min(n, +chosen("size"));
+  $("start").disabled = !n;
+  $("start").textContent = n ? `Start ${size} question${size === 1 ? "" : "s"}` : "Start";
+  $("startHint").textContent = n ? "" : "Nothing matches. Choose another set or more topics.";
+}
+function setup() {
+  const missed = quiz.questions.filter(q => last(q) === "wrong").length;
+  radios("sets", "set", [["mix", "Review mix: missed first, then new"], ["missed", `Missed (${missed})`], ["new", "New"], ["aloud", "Say it aloud"]], "mix");
+  radios("sizes", "size", [["10", "10"], ["20", "20"], ["all", "All"]], "10");
+  const topics = [...new Set(quiz.questions.map(q => q.topic))];
+  $("topics").innerHTML = topics.map(t => {
+    const mine = quiz.questions.filter(q => q.topic === t);
+    return `<label><input type="checkbox" value="${esc(t)}" checked>${esc(t)} <small>${mine.filter(q => last(q) === "right").length}/${mine.length}</small></label>`;
+  }).join("");
+  show("setup");
+  updateStart();
+}
+$("setup").addEventListener("change", updateStart);
+$("start").onclick = () => {
+  const rank = q => last(q) === "wrong" ? 0 : last(q) ? 2 : 1;
+  // Shuffled, then sorted by rank (a stable sort), so each group stays in random order.
+  const ordered = shuffle(pool()).sort((a, b) => chosen("set") === "mix" ? rank(a) - rank(b) : 0);
+  begin(chosen("size") === "all" ? ordered : ordered.slice(0, +chosen("size")));
+};
+function begin(questions) {
+  // One entry per question, holding what you did with it, so you can go back and see it as you left it.
+  round = shuffle(questions).map(q => ({ q, options: null, picked: null, typed: "", revealed: false, ok: null, saved: false }));
+  at = 0; answers = [];
+  show("ask");
+  ask();
+}
+
+// ---- one question: new, or as you left it when you come back to it ----
+function ask() {
+  const turn = round[at], q = turn.q;
+  $("moreLikeThis").hidden = !canAsk();
+  $("moreLikeThis").textContent = "Ask for more like this";
+  $("moreLikeThis").dataset.topic = q.topic;
+  $("moreLikeThis").dataset.question = q.id;
+  $("topic").textContent = q.topic;
+  $("place").textContent = `${at + 1} of ${round.length}`;
+  $("bar").firstElementChild.style.width = `${at / round.length * 100}%`;
+  $("question").textContent = q.q;
+  $("feedback").hidden = true;
+  $("feedback").className = "";
+  $("after").innerHTML = "";
+  $("options").hidden = q.type !== "choice";
+  $("typing").hidden = q.type !== "text";
+  $("aloud").hidden = q.type !== "say";
+  $("back").hidden = !at;
+  $("options").innerHTML = "";
+  if (q.type === "choice") {
+    turn.options ||= shuffle(q.options.map((text, i) => ({ text, right: i === q.answer })));
+    turn.options.forEach((o, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.innerHTML = `<kbd>${i + 1}</kbd><span>${esc(o.text)}</span>`;
+      b.onclick = () => {
+        if (turn.ok !== null) return;
+        turn.picked = i; turn.ok = o.right;
+        drawAnswer();
+      };
+      $("options").append(b);
+    });
+  }
+  $("typed").value = turn.typed; $("typed").disabled = false; $("typing").querySelector("button").disabled = false;
+  $("caseHint").textContent = q.case ? "Capitals matter." : "";
+  if (q.type === "say" ? turn.revealed : turn.ok !== null) return drawAnswer();
+  if (q.type === "text") $("typed").focus(); else if (q.type === "say") $("reveal").focus(); else $("question").focus();
+}
+
+const plain = (s, keepCase) => {
+  const t = String(s).replace(/[\s,]/g, "").replace(/\.$/, "");
+  return keepCase ? t : t.toLowerCase();
+};
+function matches(q, typed) {
+  const mine = plain(typed, q.case);
+  return q.accept.some(a => plain(a, q.case) === mine || (mine !== "" && Number(mine) === Number(plain(a, q.case))));
+}
+$("typed").oninput = () => { round[at].typed = $("typed").value; };
+$("typing").onsubmit = e => {
+  e.preventDefault();
+  const turn = round[at];
+  if (turn.ok !== null || !$("typed").value.trim()) return;
+  turn.typed = $("typed").value;
+  turn.ok = matches(turn.q, turn.typed);
+  drawAnswer();
+};
+
+const readButton = q => `<button type="button" class="link" data-path="${esc(q.source.path)}" data-anchor="${esc(q.source.anchor)}">Read this in the study notes</button>`;
+$("reveal").onclick = () => { round[at].revealed = true; drawAnswer(); };
+
+// What shows once a question is answered or, said aloud, revealed. An answer can't be changed afterwards,
+// apart from your own judgement of it until it is saved.
+function drawAnswer() {
+  const turn = round[at], q = turn.q, box = $("feedback");
+  const onward = `<button type="button" class="primary" id="next">${at + 1 < round.length ? "Next" : "See the result"}</button>`;
+  box.hidden = false;
+  if (q.type === "say") {
+    $("aloud").hidden = true;
+    box.innerHTML = `<strong>Did your answer cover these?</strong><ul>${q.points.map(p => `<li>${esc(p)}</li>`).join("")}</ul>
+      <strong>One way to say it</strong><p>${esc(q.model)}</p>${readButton(q)}`;
+    $("after").innerHTML = turn.ok === null
+      ? `<button type="button" class="primary" data-grade="true">Got it</button><button type="button" data-grade="false">Missed it</button>`
+      : `${onward}<span class="hint">You marked this “${turn.ok ? "Got it" : "Missed it"}”.</span>`;
+    $("after").querySelectorAll("[data-grade]").forEach(b => b.onclick = () => { turn.ok = b.dataset.grade === "true"; next(); });
+  } else {
+    if (q.type === "choice") [...$("options").children].forEach((b, i) => {
+      b.disabled = true;
+      if (turn.options[i].right) b.classList.add("right"); else if (i === turn.picked) b.classList.add("wrong");
+    });
+    else { $("typed").disabled = true; $("typing").querySelector("button").disabled = true; }
+    const expected = q.type === "text" ? q.accept[0] : q.options[q.answer];
+    box.className = turn.ok ? "right" : "wrong";
+    box.innerHTML = `<strong>${turn.ok ? "Right" : "Not quite"}</strong>${turn.ok ? "" : `<p>Answer: ${esc(expected)}</p>`}<p>${esc(q.why)}</p>${readButton(q)}`;
+    $("after").innerHTML = `${onward}${canOverrule(turn) ? `<button type="button" id="override">I was right</button>` : ""}`;
+    if ($("override")) $("override").onclick = () => { turn.ok = true; next(); };
+  }
+  if ($("next")) $("next").onclick = next;
+  $("after").querySelector("button").focus();
+}
+const canOverrule = turn => turn.q.type === "text" && turn.ok === false && !turn.saved;
+
+// Saved one answer at a time, so closing the tab keeps what you did.
+async function record(turn) {
+  if (turn.ok === null || turn.saved) return;
+  turn.saved = true;
+  const { q, ok } = turn, id = q.id;
+  answers.push({ q, ok });
+  const entry = quiz.progress[id] ||= {};
+  entry.last = ok ? "right" : "wrong";
+  counts();
+  try {
+    const res = await fetch("/api/quiz/" + encodeURIComponent(name), {
+      method: "POST", headers: Board.HEADERS, body: JSON.stringify({ results: [{ id, ok }] }),
+      keepalive: true,  // finishes even if the tab is closed right away
+    });
+    if (!res.ok) throw new Error((await res.json()).error);
+    $("problem").textContent = "";
+  } catch (e) {
+    $("problem").textContent = `That answer wasn't saved: ${e.message}`;
+  }
+}
+function next() {
+  record(round[at]);
+  if (++at < round.length) ask(); else result();
+}
+$("back").onclick = () => {
+  if (!canOverrule(round[at])) record(round[at]);  // one you may still overrule waits until you move on
+  at--;
+  ask();
+};
+$("stop").onclick = () => {
+  round.forEach(record);
+  answers.length ? result() : setup();
+};
+
+function result() {
+  const right = answers.filter(a => a.ok).length, wrong = answers.filter(a => !a.ok);
+  const topics = [...new Set(answers.map(a => a.q.topic))].map(t => {
+    const mine = answers.filter(a => a.q.topic === t);
+    return { t, right: mine.filter(a => a.ok).length, total: mine.length };
+  }).sort((a, b) => a.right / a.total - b.right / b.total);
+  $("done").innerHTML = `<p class="score">${right} of ${answers.length}</p>
+    <table><thead><tr><th>Topic, weakest first</th><th>Right</th></tr></thead><tbody>${topics.map(x =>
+      `<tr><td>${esc(x.t)}${canAsk() ? ` · <button type="button" class="link" data-more data-topic="${esc(x.t)}" aria-label="Ask for more on ${esc(x.t)}">Ask for more</button>` : ""}</td><td>${x.right} / ${x.total}</td></tr>`).join("")}</tbody></table>
+    <div class="row">${wrong.length ? `<button type="button" class="primary" id="again">Retry the ${wrong.length} missed</button>` : ""}
+      <button type="button" ${wrong.length ? "" : 'class="primary"'} id="new">New round</button></div>
+    ${wrong.length ? `<h3>Missed</h3>${wrong.map(({ q }) => `<div class="missed"><p><strong>${esc(q.q)}</strong></p>
+      <p>${esc(q.type === "say" ? q.model : q.type === "text" ? q.accept[0] : q.options[q.answer])}</p>${readButton(q)}</div>`).join("")}` : ""}`;
+  show("done");
+  if ($("again")) $("again").onclick = () => begin(wrong.map(a => a.q));
+  $("new").onclick = setup;
+  ($("again") || $("new")).focus();
+}
+
+// ---- asking for more questions: saved for the next quiz update ----
+let askedOn = "";  // the question the request was opened from
+function drawRequests() {
+  const box = $("requests");
+  box.hidden = !canAsk() || !$("ask").hidden;  // out of the way during a round
+  if (box.hidden) return;
+  const listed = quiz.requests;
+  box.innerHTML = `<h2>Want more questions?</h2>
+    <p class="hint">${listed.length ? "Saved. To have them written, press <b>Update quiz</b> on the job board: on the company's card, or in the Library for a study pack."
+      : "Ask for more on a topic, or for something the quiz doesn't cover."}</p>
+    <button type="button" data-more>Ask for more</button>
+    ${listed.length ? `<ul>${listed.map(r => `<li><span><strong>${esc(r.topic || "Something else")}</strong>${r.note ? `<span>${esc(r.note)}</span>` : ""}</span>
+      <button type="button" class="link" data-remove="${esc(r.id)}">Remove</button></li>`).join("")}</ul>` : ""}`;
+}
+async function sendRequest(change) {
+  const res = await fetch(`/api/quiz/${encodeURIComponent(name)}/requests`, {
+    method: "POST", headers: Board.HEADERS, body: JSON.stringify(change) });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error);
+  quiz.requests = data.requests;
+  drawRequests();
+}
+function openRequest(topic = "", question = "") {
+  const topics = [...new Set(quiz.questions.map(q => q.topic))];
+  $("requestTopic").innerHTML = [...topics.map(t => [t, t]), ["", "Something else"]].map(([value, label]) =>
+    `<option value="${esc(value)}" ${value === topic ? "selected" : ""}>${esc(label)}</option>`).join("");
+  askedOn = question;
+  const q = quiz.questions.find(x => x.id === question);
+  $("requestAbout").textContent = q ? `More like: ${q.q}` : "";
+  $("requestAbout").hidden = !q;
+  $("requestNote").value = "";
+  $("requestProblem").textContent = "";
+  $("request").showModal();
+  $("requestNote").focus();
+}
+$("requestForm").onsubmit = async e => {
+  e.preventDefault();
+  $("requestSave").disabled = true;
+  try {
+    await sendRequest({ action: "add", topic: $("requestTopic").value, note: $("requestNote").value, question: askedOn });
+    $("request").close();
+    if (!$("ask").hidden) $("moreLikeThis").textContent = "✓ Requested";
+  } catch (err) {
+    $("requestProblem").textContent = `Couldn't save: ${err.message}`;
+  } finally { $("requestSave").disabled = false; }
+};
+$("requestTopic").onchange = () => { askedOn = ""; $("requestAbout").hidden = true; };  // no longer about that question
+$("requestCancel").onclick = () => $("request").close();
+document.addEventListener("click", async e => {
+  const more = e.target.closest("button[data-more]");
+  if (more) return openRequest(more.dataset.topic, more.dataset.question);
+  const remove = e.target.closest("button[data-remove]");
+  if (!remove) return;
+  remove.disabled = true;
+  try { await sendRequest({ action: "delete", id: remove.dataset.remove }); $("problem").textContent = ""; }
+  catch (err) { remove.disabled = false; $("problem").textContent = `Couldn't remove the request: ${err.message}`; }
+});
+
+document.addEventListener("keydown", e => {
+  if ($("ask").hidden || $("reader").open || $("request").open ||e.ctrlKey || e.altKey || e.metaKey || e.target.matches("input")) return;
+  if (round[at].q.type === "choice" && /^[1-6]$/.test(e.key)) $("options").children[+e.key - 1]?.click();
+});
+
+// ---- the study notes, in the reading window shared with the board ----
+document.addEventListener("click", e => {
+  const read = e.target.closest("button[data-path]");
+  if (read) Reader.open(read.dataset.path, read.dataset.anchor);
+});
+
+load().then(ok => ok && setup());
+</script>
+</body>
+</html>

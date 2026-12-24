@@ -1,0 +1,62 @@
+<dialog id="reader" aria-label="Document">
+ <div id="rFrame">
+  <div class="r-head">
+    <button type="button" id="rBack" aria-label="Back" title="Back to the previous document">←</button>
+    <div id="rCrumb"></div>
+    <div id="rSections" role="group" aria-label="Sections" hidden>
+      <button type="button" id="rPrev" title="Previous section (left arrow)" aria-label="Previous section">‹</button>
+      <b id="rSection" role="status"></b>
+      <button type="button" id="rNext" title="Next section (right arrow)" aria-label="Next section">›</button>
+      <span id="rSectionName"></span>
+    </div>
+    <select id="rReading" class="reading" aria-label="Reading status" hidden></select>
+    <div class="r-group r-speech" role="group" aria-label="Read aloud">
+      <span id="rSpeechMsg" role="status"></span>
+      <button type="button" id="rPlay" title="Read aloud from what's on screen. To start elsewhere, select text there and right-click." hidden>▶ Listen</button>
+      <button type="button" id="rStop" hidden>■ Stop</button>
+      <details class="drop" id="rAudio"><summary aria-label="Audio settings" title="Speed, voice and preparing audio">▾</summary><div class="popover">
+        <label>Speed <select id="rRate"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select></label>
+        <label>Voice <select id="rVoice"></select></label>
+        <button type="button" id="rPrepare" hidden>Prepare audio</button>
+      </div></details>
+    </div>
+    <div class="r-group" role="group" aria-label="View">
+      <button type="button" id="rFocus" aria-pressed="false" title="Full screen, one section at a time, with only the paragraph you're on lit" hidden>Focus</button>
+      <button type="button" id="rFull" aria-pressed="false" title="Fill the screen with the whole document">Full screen</button>
+    </div>
+    <div class="r-group r-end">
+      <button type="button" id="rAnswered" aria-controls="rNotes" hidden></button>
+      <button type="button" id="rNotesBtn" aria-controls="rNotes" hidden>Comments</button>
+      <button type="button" id="rClose" aria-label="Close document" title="Close">✕</button>
+    </div>
+  </div>
+  <div class="r-main">
+    <div id="rBody" tabindex="-1"></div>
+    <div class="r-shade" id="rShadeTop" hidden></div>
+    <div class="r-shade" id="rShadeBottom" hidden></div>
+    <section id="rNotes" aria-label="Comments" hidden>
+      <p id="rNotesMsg" role="alert"></p>
+      <div id="rCompose" hidden>
+        <p id="rQuote" class="clamp2"></p>
+        <textarea id="rText" maxlength="5000" placeholder="Your question or note" aria-label="New comment"></textarea>
+        <div class="note-actions"><span class="when">Ctrl+Enter asks</span><button type="button" id="rCancel">Cancel</button><button type="button" id="rSave" title="Keep it as a note, without asking">Save note</button><button type="button" class="primary" id="rAsk" title="Claude answers in this thread. Counts against your Claude usage.">Ask Claude</button></div>
+      </div>
+      <button type="button" id="rAskDoc" hidden>Ask about this document</button>
+      <button type="button" id="rCheck" hidden title="Look for answers now, instead of waiting for the next automatic check">Check for replies</button>
+      <div id="rList"></div>
+    </section>
+  </div>
+  <div id="rPick" role="menu" aria-label="Highlighted text" hidden>
+    <button type="button" role="menuitem" id="rAdd">Comment</button>
+    <div id="rColors" role="group" aria-label="Highlight" hidden><span aria-hidden="true">Highlight</span>
+      <button type="button" role="menuitem" data-color="yellow" aria-label="Highlight yellow" title="Yellow"></button>
+      <button type="button" role="menuitem" data-color="green" aria-label="Highlight green" title="Green"></button>
+      <button type="button" role="menuitem" data-color="blue" aria-label="Highlight blue" title="Blue"></button>
+      <button type="button" role="menuitem" data-color="pink" aria-label="Highlight pink" title="Pink"></button>
+    </div>
+    <button type="button" role="menuitem" id="rUnmark" hidden>Remove highlight</button>
+    <button type="button" role="menuitem" id="rFrom" hidden>▶ Read from here</button>
+    <button type="button" role="menuitem" id="rCopy">Copy</button>
+  </div>
+ </div>
+</dialog>
