@@ -34,6 +34,8 @@
 # helper scripts
 + scripts/md-to-pdf.ps1
 + scripts/md_to_pdf.py
++ install.cmd
++ install.ps1
 + scripts/open-board.cmd
 + scripts/open-board.ps1
 + scripts/open-in-chrome.ps1

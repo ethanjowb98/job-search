@@ -5,13 +5,34 @@ find postings, vet them against your rules, tailor a resume and cover letter, re
 for interviews. It holds no one's data. Each person gets a **workspace** with their own database, resume and rules,
 so several people can share one install and never see each other's search.
 
+## Install
+
+**Windows, quickest:** double-click `install.cmd` in this folder (or run `install.ps1`). It uses winget to install
+Python 3.12 and the `markdown` and `pypdf` packages, then asks before adding the optional parts, including a **Job Board** Start menu shortcut. Safe to re-run.
+Then install [Claude Code](https://claude.com/claude-code) if you haven't.
+
+**By hand**, by what you want to use:
+
+| You want | Install |
+|---|---|
+| The board, tracker, skills (required) | Python 3.12+, [Claude Code](https://claude.com/claude-code) |
+| PDF export of prep docs, `/md-to-pdf` | `python -m pip install markdown`, and Microsoft Edge (already on Windows) |
+| Reading a PDF resume into your profile | `python -m pip install pypdf` |
+| Resume and cover-letter PDFs | Node 23.6+, then `npm run setup` in `job-search/resume/tools/` (once; downloads Chromium) |
+| Interview practice, review, dictation | [uv](https://docs.astral.sh/uv/), ffmpeg on PATH, Chrome. The speech and video models download on first `/interview-review`; a GPU helps but isn't required |
+| Read-aloud voices | `kokoro-v1.0.onnx` and `voices-v1.0.bin` in `job-search/interview-practice/models/` (see its README) |
+| Job search from the browser (`/job-search`, `/job-vet`) | The Claude in Chrome extension, signed in to the sites you use |
+
+The board itself uses only the Python standard library, so it runs with just the first row. Check the install with
+`python job-search/app/tests/run_all.py`.
+
 ## Start
 
-1. Install Python 3.12+ and [Claude Code](https://claude.com/claude-code). Open this folder in Claude Code.
+1. Open this folder in Claude Code.
 2. Run `/setup-workspace`. It asks for a name, interviews you about the role you want, where you'll work, your pay
    floor, what to avoid, and how to answer "why did you leave", then saves `workspaces/<name>/rules.md` and your
    master resume.
-3. Open the board: `python job-search/app/board.py` (it opens in your browser).
+3. Open the board: `python job-search/app/board.py` (it opens in your browser), or double-click `scripts/open-board.cmd`.
 
 ## Daily flow
 
